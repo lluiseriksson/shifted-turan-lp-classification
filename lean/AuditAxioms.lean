@@ -1,0 +1,17 @@
+import ShiftedTuranLP
+
+#print axioms ShiftedTuranLP.bessel_first_telescoping
+#print axioms ShiftedTuranLP.bessel_second_telescoping
+#print axioms ShiftedTuranLP.sum_m_r2_sub_m2
+#print axioms ShiftedTuranLP.even_laguerre_ode_identity
+#print axioms ShiftedTuranLP.odd_laguerre_ode_identity
+#print axioms ShiftedTuranLP.unified_cross_term_expansion
+#print axioms ShiftedTuranLP.amgm_five_term_factor
+#print axioms ShiftedTuranLP.amgm_five_term_pos
+#print axioms ShiftedTuranLP.ode_coeff_upper_bound
+#print axioms ShiftedTuranLP.cbrt320_bracket
+#print axioms ShiftedTuranLP.sqrt320_bracket
+#print axioms ShiftedTuranLP.volterra_margin_nu320
+#print axioms ShiftedTuranLP.nu320_asymptotic_sum_cert
+#print axioms ShiftedTuranLP.zero_exhaustion_all_real
+#print axioms ShiftedTuranLP.rouche_margin_s5_s8

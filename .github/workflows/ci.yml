@@ -1,0 +1,69 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Layer (a) Zero-float Arb and exact-Q certification
+        run: python verify/verify_zero_float.py
+      - name: Layer (b) Independent high-precision mpmath cross-check
+        run: python verify/hp_check.py
+      - name: TeX digit-for-digit parity and formatting check
+        run: python verify/check_tex_parity.py
+      - name: Layer (c) Pytest suite with adversarial controls
+        run: pytest -W error -v
+
+  lean-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build Lean 4 formalization with -DwarningAsError=true
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean AuditAxioms.lean > audit_out.txt
+          cat audit_out.txt
+      - name: Audit axioms and forbid sorry/admit/native_decide
+        working-directory: lean
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          for p in sorted(Path("ShiftedTuranLP").glob("*.lean")) + [Path("ShiftedTuranLP.lean")]:
+              text = p.read_text(encoding="utf-8")
+              for tok in ["sorry", "admit", "native_decide"]:
+                  if re.search(rf"\b{tok}\b", text):
+                      raise SystemExit(f"Forbidden token {tok} in {p}")
+              if re.search(r"^\s*axiom\s+", text, re.MULTILINE):
+                  raise SystemExit(f"Custom axiom declaration found in {p}")
+
+          out = Path("audit_out.txt").read_text(encoding="utf-8")
+          allowed = {"propext", "Quot.sound"}
+          lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+          assert len(lines) == 15, f"Expected 15 audited declarations, got {len(lines)}"
+          for ln in lines:
+              if "does not depend on any axioms" in ln:
+                  continue
+              m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", ln)
+              assert m, f"Unexpected audit line: {ln}"
+              used = {x.strip() for x in m.group(1).split(",") if x.strip()}
+              extra = used - allowed
+              assert not extra, f"Disallowed axioms {extra} in: {ln}"
+          print("LEAN_AUDIT_PASS: 15 declarations verified, standard axioms subset of {propext, Quot.sound}")
+          PY
