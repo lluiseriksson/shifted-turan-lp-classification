@@ -32,6 +32,10 @@ from certificates import (
     SIGN_GRID_S4_100,
     SIGN_GRID_S5_100,
     SIGN_GRID_S8_100,
+    ODD_SIGN_GRID_S1_100,
+    ODD_SIGN_GRID_S2_100,
+    ODD_SIGN_GRID_S3_100,
+    ODD_SIGN_GRID_S4_100,
 )
 
 
@@ -168,6 +172,36 @@ def main() -> None:
             neg = (1 - mp.mpf(2 + 5 * eps) / (nu ** 2)) * v_lo_s * Jmin_s
             assert t1 + t2 + t3 - neg < 0, f"Asymptotic check failed at nu={nu_int}, eps={eps}"
 
+    # 5. Cross-check odd sign grids S~_1..S~_4 and winding number for gtilde_4 inside |w| = Rtilde_26
+    for r, k0, grid in [
+        (1, 3, ODD_SIGN_GRID_S1_100),
+        (2, 6, ODD_SIGN_GRID_S2_100),
+        (3, 14, ODD_SIGN_GRID_S3_100),
+        (4, 26, ODD_SIGN_GRID_S4_100),
+    ]:
+        s_r = -1 if (r % 2 == 1) else 1
+        R = (k0 + mp.mpf(5) / 4) * mp.pi
+        for idx, pt in enumerate(grid):
+            w = mp.mpf(pt) / 100
+            val = mp.mpf(1) if pt == 0 else (2 / w) * (mp.besselj(1, w) - s_r * mp.besselj(2 * r + 1, w))
+            assert ((-1) ** idx) * val > 0, f"hp odd sign grid fail r={r} idx={idx}"
+        val_R = (2 / R) * (mp.besselj(1, R) - s_r * mp.besselj(2 * r + 1, R))
+        assert ((-1) ** k0) * val_R > 0, f"hp odd endpoint fail r={r}"
+    R26 = (26 + mp.mpf(5) / 4) * mp.pi
+    def gt4(z):
+        return (2 / z) * (mp.besselj(1, z) - mp.besselj(9, z))
+    def gt4p(z):
+        u = mp.besselj(1, z) - mp.besselj(9, z)
+        up = (mp.besselj(0, z) - mp.besselj(2, z)) / 2 - (mp.besselj(8, z) - mp.besselj(10, z)) / 2
+        return (2 / z) * (up - u / z)
+    N_pts = 1000
+    acc = mp.mpc(0)
+    for k in range(N_pts):
+        th = 2 * mp.pi * k / N_pts
+        z = R26 * mp.exp(1j * th)
+        acc += (gt4p(z) / gt4(z)) * z
+    wind = mp.re(acc / N_pts)
+    assert abs(wind - 52) < mp.mpf("1e-6"), f"gtilde_4 winding expected 52, got {wind}"
     print("HP_ALL_PASS")
 
 

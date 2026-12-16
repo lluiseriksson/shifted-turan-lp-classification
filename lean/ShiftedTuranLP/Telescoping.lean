@@ -293,4 +293,141 @@ theorem sum_m_r2_sub_m2 (r : Nat) :
   rw [Int.sub_mul, Int.mul_add, Int.mul_add]
   omega
 
+
+/-- Odd first-step telescoping (Lemma 3.1(ii)):
+    `∑_{m=0}^{r-1} (-1)^m (J(2m+1) + J(2m+3)) = J(1) - (-1)^r J(2r+1)`. -/
+theorem bessel_odd_first_telescoping (J : Nat → Int) (r : Nat) :
+    sumFin (fun m => altSign m * (J (2 * m + 1) + J (2 * m + 3))) r =
+      J 1 - altSign r * J (2 * r + 1) := by
+  induction r with
+  | zero =>
+    simp [sumFin, altSign_zero]
+  | succ n ih =>
+    simp only [sumFin]
+    rw [ih, altSign_succ, Int.mul_add, Int.neg_mul]
+    have hidx : 2 * (n + 1) + 1 = 2 * n + 3 := by omega
+    rw [hidx]
+    omega
+
+/-- Odd second-step telescoping inner sum:
+    `∑_{j=0}^{m-1} (-1)^{j+1} (J(2j+2) + J(2j+4)) = (-1)^m J(2m+2) - J(2)`. -/
+theorem bessel_odd_second_telescoping (J : Nat → Int) (m : Nat) :
+    sumFin (fun j => altSign (j + 1) * (J (2 * j + 2) + J (2 * j + 4))) m =
+      altSign m * J (2 * m + 2) - J 2 := by
+  induction m with
+  | zero =>
+    simp [sumFin, altSign_zero]
+  | succ k ih =>
+    simp only [sumFin]
+    rw [ih, altSign_succ, Int.mul_add, Int.neg_mul]
+    have hidx : 2 * (k + 1) + 2 = 2 * k + 4 := by omega
+    rw [hidx]
+    omega
+
+private theorem sumFin_odd_cubic (k : Nat) :
+    2 * sumFin (fun j => ((2 * (j : Int) + 1) * ((j : Int) * ((j : Int) + 1)))) k =
+      (k : Int) * (k : Int) * ((k : Int) + 1) * ((k : Int) - 1) := by
+  induction k with
+  | zero =>
+    simp [sumFin]
+  | succ n ih =>
+    simp only [sumFin]
+    rw [Int.mul_add, ih]
+    have hcast : ((n + 1 : Nat) : Int) = (n : Int) + 1 := by omega
+    rw [hcast]
+    have hpoly : ∀ (x : Int),
+        x * x * (x + 1) * (x - 1) + 2 * ((2 * x + 1) * (x * (x + 1))) =
+        (x + 1) * (x + 1) * (x + 1 + 1) * (x + 1 - 1) := by
+      intro x
+      have h1 : x * x * (x + 1) * (x - 1) = x * x * x * x - x * x := by
+        rw [Int.mul_sub, Int.mul_add, Int.mul_one, Int.mul_one, Int.add_mul]
+        omega
+      have h2 : 2 * ((2 * x + 1) * (x * (x + 1))) = 4 * (x * x * x) + 6 * (x * x) + 2 * x := by
+        rw [Int.mul_add, Int.mul_one, Int.add_mul, Int.mul_add, Int.mul_add, Int.one_mul, Int.mul_add, Int.mul_add]
+        have b1 : 2 * (2 * x * (x * x)) = 4 * (x * x * x) := by
+          have : 2 * (2 * x * (x * x)) = (2 * 2) * (x * x * x) := by ac_rfl
+          omega
+        have b2 : 2 * (2 * x * x) = 4 * (x * x) := by
+          have : 2 * (2 * x * x) = (2 * 2) * (x * x) := by ac_rfl
+          omega
+        omega
+      have h3 : (x + 1) * (x + 1) * (x + 1 + 1) * (x + 1 - 1) =
+          x * x * x * x + 4 * (x * x * x) + 5 * (x * x) + 2 * x := by
+        have c0 : x + 1 - 1 = x := by omega
+        have c1 : x + 1 + 1 = x + 2 := by omega
+        rw [c0, c1]
+        have c2 : (x + 1) * (x + 1) = x * x + 2 * x + 1 := by
+          rw [Int.add_mul, Int.mul_add, Int.mul_add, Int.one_mul, Int.mul_one]; omega
+        rw [c2]
+        have c3 : (x * x + 2 * x + 1) * (x + 2) = x * x * x + 4 * (x * x) + 5 * x + 2 := by
+          rw [Int.add_mul, Int.add_mul, Int.mul_add, Int.mul_add, Int.one_mul]
+          have d1 : 2 * x * x = 2 * (x * x) := by ac_rfl
+          have d2 : x * x * 2 = 2 * (x * x) := by ac_rfl
+          have d3 : 2 * x * 2 = 4 * x := by ac_rfl
+          omega
+        rw [c3, Int.add_mul, Int.add_mul, Int.add_mul]
+        have d4 : 4 * (x * x) * x = 4 * (x * x * x) := by ac_rfl
+        have d5 : 5 * x * x = 5 * (x * x) := by ac_rfl
+        omega
+      rw [h1, h2, h3]
+      omega
+    exact hpoly (n : Int)
+
+private theorem sumFin_odd_linear_split (R : Int) (k : Nat) :
+    sumFin (fun j => (2 * (j : Int) + 1) * (R - (j : Int) * ((j : Int) + 1))) k =
+      R * sumFin (fun j => ((2 * j + 1 : Nat) : Int)) k -
+      sumFin (fun j => (2 * (j : Int) + 1) * ((j : Int) * ((j : Int) + 1))) k := by
+  induction k with
+  | zero => simp [sumFin]
+  | succ n ih =>
+    simp only [sumFin]
+    rw [ih, Int.mul_sub]
+    have h1 : ((2 * n + 1 : Nat) : Int) = 2 * (n : Int) + 1 := by omega
+    rw [h1]
+    have h2 : (2 * (n : Int) + 1) * R = R * (2 * (n : Int) + 1) := by ac_rfl
+    have h3 := Int.mul_add R (sumFin (fun j => ((2 * j + 1 : Nat) : Int)) n) (2 * (n : Int) + 1)
+    omega
+
+/-- Exact closed form for the odd second-telescoping weight sum:
+    `2 * ∑_{j=1}^{r-1} (2j+1)*(r*(r+1) - j*(j+1)) = (r-1)*r*(r+1)*(r+2)`. -/
+theorem sum_odd_telescoping (r : Nat) :
+    2 * (sumFin (fun j => (2 * (j : Int) + 1) * ((r : Int) * ((r : Int) + 1) - (j : Int) * ((j : Int) + 1))) r
+          - (r : Int) * ((r : Int) + 1)) =
+      ((r : Int) - 1) * (r : Int) * ((r : Int) + 1) * ((r : Int) + 2) := by
+  rw [sumFin_odd_linear_split, sumFin_odd_squares]
+  have hcub := sumFin_odd_cubic r
+  have hsub : 2 * (((r : Int) * ((r : Int) + 1)) * ((r : Int) * (r : Int)) -
+      sumFin (fun j => (2 * (j : Int) + 1) * ((j : Int) * ((j : Int) + 1))) r -
+      (r : Int) * ((r : Int) + 1)) =
+      2 * (((r : Int) * ((r : Int) + 1)) * ((r : Int) * (r : Int))) -
+      2 * sumFin (fun j => (2 * (j : Int) + 1) * ((j : Int) * ((j : Int) + 1))) r -
+      2 * ((r : Int) * ((r : Int) + 1)) := by omega
+  rw [hsub, hcub]
+  have hpoly : ∀ (x : Int),
+      2 * (x * (x + 1) * (x * x)) - x * x * (x + 1) * (x - 1) - 2 * (x * (x + 1)) =
+      (x - 1) * x * (x + 1) * (x + 2) := by
+    intro x
+    have h1 : 2 * (x * (x + 1) * (x * x)) = 2 * (x * x * x * x) + 2 * (x * x * x) := by
+      rw [Int.mul_add, Int.mul_one, Int.add_mul, Int.mul_add]
+      have a1 : x * x * (x * x) = x * x * x * x := by ac_rfl
+      have a2 : x * (x * x) = x * x * x := by ac_rfl
+      rw [a1, a2]
+    have h2 : x * x * (x + 1) * (x - 1) = x * x * x * x - x * x := by
+      rw [Int.mul_sub, Int.mul_add, Int.mul_one, Int.mul_one, Int.add_mul]
+      omega
+    have h3 : 2 * (x * (x + 1)) = 2 * (x * x) + 2 * x := by
+      rw [Int.mul_add, Int.mul_one, Int.mul_add]
+    have h4 : (x - 1) * x * (x + 1) * (x + 2) =
+        x * x * x * x + 2 * (x * x * x) - x * x - 2 * x := by
+      have b1 : (x - 1) * x * (x + 1) = x * x * x - x := by
+        rw [Int.sub_mul, Int.one_mul, Int.sub_mul, Int.mul_add, Int.mul_add, Int.mul_one, Int.mul_one]
+        omega
+      rw [b1, Int.sub_mul, Int.mul_add, Int.mul_add]
+      have b2 : x * x * x * 2 = 2 * (x * x * x) := by ac_rfl
+      have b3 : x * 2 = 2 * x := by ac_rfl
+      omega
+    rw [h1, h2, h3, h4]
+    omega
+  exact hpoly (r : Int)
+
 end ShiftedTuranLP

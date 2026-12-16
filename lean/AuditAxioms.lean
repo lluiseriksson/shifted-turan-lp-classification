@@ -15,3 +15,6 @@ import ShiftedTuranLP
 #print axioms ShiftedTuranLP.nu320_asymptotic_sum_cert
 #print axioms ShiftedTuranLP.zero_exhaustion_all_real
 #print axioms ShiftedTuranLP.rouche_margin_s5_s8
+#print axioms ShiftedTuranLP.bessel_odd_first_telescoping
+#print axioms ShiftedTuranLP.bessel_odd_second_telescoping
+#print axioms ShiftedTuranLP.sum_odd_telescoping

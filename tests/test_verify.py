@@ -58,6 +58,8 @@ def test_telescoping_and_polynomial_counterexamples() -> None:
     flint.ctx.dps = 200
     vzf.verify_telescoping_and_sums()
     pc = vzf.verify_finite_polynomial_counterexamples()
+    assert pc["S6_N400"]["L1_exact_negative"] is True
+    assert pc["Sp5_N2000"]["L1_exact_negative"] is True
     assert pc["S6_N400"]["L1_decimal"].startswith("-")
     assert pc["Sp5_N2000"]["L1_decimal"].startswith("-")
 

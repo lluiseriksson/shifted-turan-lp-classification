@@ -56,7 +56,7 @@ jobs:
           out = Path("audit_out.txt").read_text(encoding="utf-8")
           allowed = {"propext", "Quot.sound"}
           lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
-          assert len(lines) == 15, f"Expected 15 audited declarations, got {len(lines)}"
+          assert len(lines) == 18, f"Expected 15 audited declarations, got {len(lines)}"
           for ln in lines:
               if "does not depend on any axioms" in ln:
                   continue
@@ -65,5 +65,5 @@ jobs:
               used = {x.strip() for x in m.group(1).split(",") if x.strip()}
               extra = used - allowed
               assert not extra, f"Disallowed axioms {extra} in: {ln}"
-          print("LEAN_AUDIT_PASS: 15 declarations verified, standard axioms subset of {propext, Quot.sound}")
+          print("LEAN_AUDIT_PASS: 18 declarations verified, standard axioms subset of {propext, Quot.sound}")
           PY

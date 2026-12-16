@@ -47,7 +47,7 @@ S_r[f](z) := \sum_{k=0}^\infty \bigl(a_k^2 - a_{k-r} a_{k+r}\bigr) z^k,
 \widetilde{S}_r[f](z) := \sum_{k=0}^\infty \bigl(a_k a_{k+1} - a_{k-r} a_{k+1+r}\bigr) z^k.
 \]
 Let $\LPp$ denote the Laguerre-P\'olya class of real entire functions with nonnegative Taylor coefficients and only real nonpositive zeros, and let $\Pp = \R[z] \cap \LPp$.
-Motivated by infinite log-concavity, Fisk (2008, Question~2) asked whether $S_r[\Pp] \subseteq \Pp \cup \{0\}$ holds for all $r \ge 0$.
+Motivated by infinite log-concavity and nonlinear P\'olya-Schur theory, Fisk (2008, Question~2) asked whether $S_r[\Pp] \subseteq \Pp \cup \{0\}$ holds for all $r \ge 0$.
 Br\"and\'en (2011) characterized both preservation properties via the single test function $e^z$, proved affirmative answers for $r \in \{0,1,2,3\}$, and conjectured that $\widetilde{S}_r[e^z] \in \LPp \cup \{0\}$ holds for all $r \ge 0$.
 Yoshida (2013) extended both affirmative results to $r = 4$, disproved $r = 6$ for both $S_6$ and $\widetilde{S}_6$, and posed the complete classification of all $r \in \N$ with $S_r[\LPp] \subseteq \LPp \cup \{0\}$ (and the analogous question for $\widetilde{S}_r$) as an open problem.
 
@@ -58,32 +58,42 @@ S_r[\LPp] \subseteq \LPp \cup \{0\}
 \iff r \in \{0, 1, 2, 3, 4, 5, 8\}, \\
 \widetilde{S}_r[\LPp] \subseteq \LPp \cup \{0\}
 &\iff \widetilde{S}_r[\Pp] \subseteq \Pp \cup \{0\}
-\iff r \in \{0, 1, 2, 3, 4\}.
+\iff r \in \{0, 1, 2, 3, 4\},
 \end{align*}
-In particular, the preserving set for $S_r$ is strictly non-monotone: $r = 5$ preserves $\LPp$, both $r = 6$ and $r = 7$ fail, an isolated sporadic island reappears at $r = 8$ (where every zero of $S_8[e^z]$ is real, negative, and simple), and every $r \ge 9$ fails.
-Our proof combines exact Bessel identities $S_r[e^{-w^2/4}] = J_0(w) - (-1)^r J_{2r}(w)$ and $\widetilde{S}_r[e^{-w^2/4}] = \frac{2}{w}(J_1(w) - (-1)^r J_{2r+1}(w))$, a two-step Bessel telescoping identity with a self-contained horizontal-ray Volterra bound and Rouch\'e zero exhaustion for $r \in \{5, 8\}$, a self-contained elementary ODE bootstrap at the turning point $w \approx \nu$ proving Laguerre $L_1$ violations uniformly for all $r \ge 160$, and certified 200-digit interval-arithmetic (Arb) witnesses for all intermediate indices, supplemented by concrete finite-degree polynomial counterexamples in $\Pp$ and a Lean~4.36.0 formalization of the algebraic and counting core.
+equivalently $S_r[e^z] \in \LPp \cup \{0\} \iff r \in \{0,1,2,3,4,5,8\}$ and $\widetilde{S}_r[e^z] \in \LPp \cup \{0\} \iff r \in \{0,1,2,3,4\}$.
+In particular, the preserving set for $S_r$ is strictly non-monotone: $r = 5$ preserves $\LPp$, both $r = 6$ and $r = 7$ fail, an isolated sporadic island reappears at $r = 8$, and every $r \ge 9$ fails; moreover, every zero of $S_r[e^z]$ ($r \in \{1,2,3,4,5,8\}$) and of $\widetilde{S}_r[e^z]$ ($r \in \{1,2,3,4\}$) is real, strictly negative, and simple.
+Our proof is completely self-contained on the Bessel side: it combines exact identities $S_r[e^{-w^2/4}] = J_0(w) - (-1)^r J_{2r}(w)$ and $\widetilde{S}_r[e^{-w^2/4}] = \frac{2}{w}(J_1(w) - (-1)^r J_{2r+1}(w))$, even and odd two-step Bessel telescoping identities paired with a self-contained horizontal-ray Volterra bound and Rouch\'e zero exhaustion covering all positive cases ($r \in \{1,2,3,4,5,8\}$ for $S_r$ and $r \in \{1,2,3,4\}$ for $\widetilde{S}_r$), an elementary turning-point ODE bootstrap proving Laguerre $L_1$ violations uniformly for all $r \ge 160$, and certified 200-digit interval-arithmetic (Arb) witnesses for all intermediate indices $r \le 159$.
+We also exhibit concrete finite-degree binomial counterexamples $S_6[(1+z)^{400}] \notin \Pp$ and $\widetilde{S}_5[(1+z)^{2000}] \notin \Pp$ certified purely in exact integer/rational arithmetic over $\Q$, together with a Lean~4.36.0 (\texttt{Init}-only) formalization of the algebraic identities, rational threshold brackets, and abstract zero-exhaustion counting step.
 \end{abstract}
 
 \section{Introduction and Main Results}
 
 A real entire function $\varphi(z) = \sum_{k=0}^\infty a_k z^k$ belongs to the Laguerre-P\'olya class $\LP$ if it is the uniform limit on compact subsets of $\C$ of real polynomials having only real zeros.
-The subclass $\LPp \subset \LP$ consists of those functions $\varphi \in \LP$ with nonnegative Taylor coefficients; equivalently, by the classical Hadamard factorization theorem (Levin~\cite[Ch.~VIII]{Levin1980}), $\varphi \in \LPp \cup \{0\}$ if and only if
+The subclass $\LPp \subset \LP$ consists of those nonzero functions $\varphi \in \LP$ with nonnegative Taylor coefficients; equivalently, by the classical Hadamard factorization theorem (Levin~\cite[Ch.~VIII]{Levin1980}), $\varphi \in \LPp \cup \{0\}$ if and only if
 \begin{equation}\label{eq:lp-hadamard}
 \varphi(z) = c\, z^m e^{a z} \prod_{j} (1 + \rho_j z),
 \end{equation}
 where $c, a, \rho_j \ge 0$, $m \in \Z_{\ge 0}$, and $\sum_j \rho_j < \infty$.
 We write $\Pp := \R[z] \cap \LPp$ for the set of nonzero real polynomials with nonnegative coefficients and only real nonpositive zeros.
 
-In his seminal investigation of nonlinear determinantal operators preserving real-rootedness, Fisk~\cite[Question~1 and Question~2]{Fisk2008} (see also Stanley, McNamara, and Sagan) considered the quadratic Tur\'an operator $S_1[f](z) = \sum_{k=0}^\infty (a_k^2 - a_{k-1} a_{k+1}) z^k$ and its $r$-shifted generalization ($r \in \Z_{\ge 0}$, with the convention $a_j = 0$ for $j < 0$):
+Understanding which operators preserve real-rootedness and the Laguerre-P\'olya class is a foundational theme stretching from the P\'olya-Schur characterization of multiplier sequences~\cite{PolyaSchur1914} and the Craven-Csordas theory of iterated Tur\'an inequalities~\cite{CravenCsordas1989,CravenCsordas2004} to the Borcea-Br\"and\'en complete classification of linear stability preservers~\cite{BorceaBranden2009} (see also Wagner~\cite{Wagner2011}).
+While the linear theory is now completely understood, nonlinear determinantal operators on coefficient sequences remain far more subtle.
+A central motivating problem in combinatorics and analysis was the conjecture of Boros and Moll~\cite{BorosMoll2004} and of Stanley~\cite{Stanley1989} (investigated systematically by McNamara and Sagan~\cite{McNamaraSagan2010} and Fisk~\cite{Fisk2008}) on \emph{infinite log-concavity}: if $f(z) = \sum_{k=0}^\infty a_k z^k \in \Pp$, does the nonlinear quadratic Tur\'an operator
+\[
+S_1[f](z) := \sum_{k=0}^\infty \bigl(a_k^2 - a_{k-1} a_{k+1}\bigr) z^k
+\]
+map $\Pp$ into $\Pp$ (so that iterating $S_1$ preserves log-concavity to all orders)?
+More generally, for each integer $r \ge 0$ (with the convention $a_j = 0$ for $j < 0$), Fisk~\cite[Question~1 and Question~2]{Fisk2008} introduced the $r$-shifted quadratic Tur\'an operator
 \[
 S_r\!\left[\sum_{k=0}^\infty a_k z^k\right](z) := \sum_{k=0}^\infty \bigl(a_k^2 - a_{k-r} a_{k+r}\bigr) z^k,
 \]
-asking whether $S_r[\Pp] \subseteq \Pp \cup \{0\}$ holds for every $r \ge 0$.
-In his celebrated resolution of the $r = 1$ infinite log-concavity conjecture, Br\"and\'en~\cite[Theorems~4.1, 4.2 and Section~5]{Branden2011} established P\'olya-Schur type characterizations for both $S_r$ and its odd-shifted companion
+and asked whether $S_r[\Pp] \subseteq \Pp \cup \{0\}$ holds for every $r \ge 0$.
+
+In his landmark resolution of the $r = 1$ infinite log-concavity conjecture, Br\"and\'en~\cite[Theorems~4.1, 4.2 and Section~5]{Branden2011} introduced the odd-shifted companion
 \[
-\widetilde{S}_r\!\left[\sum_{k=0}^\infty a_k z^k\right](z) := \sum_{k=0}^\infty \bigl(a_k a_{k+1} - a_{k-r} a_{k+1+r}\bigr) z^k.
+\widetilde{S}_r\!\left[\sum_{k=0}^\infty a_k z^k\right](z) := \sum_{k=0}^\infty \bigl(a_k a_{k+1} - a_{k-r} a_{k+1+r}\bigr) z^k,
 \]
-Specifically, Br\"and\'en proved that for every $r \in \Z_{\ge 0}$,
+and established P\'olya-Schur type characterizations reducing preservation on $\Pp$ and $\LPp$ to the single test function $e^z$ (restated verbatim as Theorem~\ref{thm:branden} below): for every $r \in \Z_{\ge 0}$,
 \begin{align}
 S_r[\Pp] \subseteq \Pp \cup \{0\}
 &\iff S_r[\LPp] \subseteq \LPp \cup \{0\}
@@ -93,11 +103,13 @@ S_r[\Pp] \subseteq \Pp \cup \{0\}
 \iff \widetilde{S}_r[e^z] \in \LPp \cup \{0\}. \label{eq:branden-odd}
 \end{align}
 Using multiplier sequences, Br\"and\'en verified both inclusions for $r \in \{0, 1, 2, 3\}$ and conjectured in~\cite[Section~5]{Branden2011} that $\widetilde{S}_r[e^z] \in \LPp \cup \{0\}$ holds for all $r \in \Z_{\ge 0}$.
-Subsequently, Yoshida~\cite{Yoshida2013} extended the multiplier-sequence method to prove $S_4[e^z] \in \LPp$ and $\widetilde{S}_4[e^z] \in \LPp$, while disproving both $S_6[e^z] \in \LPp$ and $\widetilde{S}_6[e^z] \in \LPp$ via a violation of the first Laguerre inequality $L_1(\varphi)(x) = \varphi'(x)^2 - \varphi(x)\varphi''(x) \ge 0$ at $x_0 = -43$ and $x_0 = -56$, respectively.
-Yoshida left open the complete determination of the preserving index sets~\cite[Open Problem~3]{Yoshida2013}: find all $r \in \N$ such that $S_r[\LPp] \subseteq \LPp \cup \{0\}$ (and the corresponding set for $\widetilde{S}_r$).
+Subsequently, Yoshida~\cite{Yoshida2013} extended the multiplier-sequence method to prove $S_4[e^z] \in \LPp$ and $\widetilde{S}_4[e^z] \in \LPp$, while disproving both $S_6[e^z] \in \LPp$ and $\widetilde{S}_6[e^z] \in \LPp$ via violations of the first Laguerre inequality $L_1(\varphi)(x) = \varphi'(x)^2 - \varphi(x)\varphi''(x) \ge 0$ at $x_0 = -43$ and $x_0 = -56$, respectively.
+Yoshida left open the complete determination of the preserving index sets~\cite[Open Problem~3]{Yoshida2013}: find all $r \in \N$ such that $S_r[\LPp] \subseteq \LPp \cup \{0\}$ (and the analogous set for $\widetilde{S}_r$).
+To the best of our knowledge, based on a search of the subsequent literature on real-rootedness preservers, Tur\'an inequalities, and Bessel zero distributions (2013 through 2026), neither Yoshida's classification problem nor the status of $r = 5$, $r = 7$, $r = 8$, or general $r \ge 9$ for $S_r$ and $r = 5$ or $r \ge 7$ for $\widetilde{S}_r$ had previously been resolved.
 
 The purpose of this paper is to completely resolve both classification problems for all integers $r \ge 0$.
-Unexpectedly, while the odd-shifted family $\widetilde{S}_r$ exhibits a sharp monotone cutoff at $r = 4$, the even-shifted family $S_r$ is strictly non-monotone and possesses an isolated sporadic island at $r = 8$.
+Beyond settling the open problems of Fisk, Br\"and\'en, and Yoshida, our classification uncovers a striking structural phenomenon in nonlinear P\'olya-Schur theory: whereas the odd-shifted family $\widetilde{S}_r$ exhibits a sharp monotone cutoff at $r = 4$, the even-shifted family $S_r$ is strictly non-monotone and possesses an isolated sporadic island at $r = 8$.
+This refutes any naive expectation that higher-shift Tur\'an preservation sets form an initial interval $\{0, 1, \dots, r_{\max}\}$, and connects nonlinear stability preservers directly to classical questions on real-rootedness of linear combinations of Bessel functions~\cite{Watson1944,CravenCsordas2004}.
 
 \begin{theorem}[Complete classification for $S_r$]\label{thm:main-even}
 For every integer $r \ge 0$, the following conditions are equivalent:
@@ -107,7 +119,7 @@ For every integer $r \ge 0$, the following conditions are equivalent:
 \item[(iii)] $S_r[e^z] \in \LPp \cup \{0\}$;
 \item[(iv)] $r \in \{0, 1, 2, 3, 4, 5, 8\}$.
 \end{enumerate}
-Moreover, for $r = 0$ one has $S_0 \equiv 0$, while for every $r \in \{1, 2, 3, 4, 5, 8\}$ all zeros of the entire function $S_r[e^z]$ are real, strictly negative, and simple.
+Moreover, $S_0 \equiv 0$, while for every $r \in \{1, 2, 3, 4, 5, 8\}$ all zeros of the entire function $S_r[e^z]$ are real, strictly negative, and simple.
 \end{theorem}
 
 \begin{theorem}[Complete classification for $\widetilde{S}_r$]\label{thm:main-odd}
@@ -118,32 +130,20 @@ For every integer $r \ge 0$, the following conditions are equivalent:
 \item[(iii)] $\widetilde{S}_r[e^z] \in \LPp \cup \{0\}$;
 \item[(iv)] $r \in \{0, 1, 2, 3, 4\}$.
 \end{enumerate}
-In particular, $\widetilde{S}_0 \equiv 0$, and $\widetilde{S}_r[e^z] \notin \LPp$ for every integer $r \ge 5$, disproving Br\"and\'en's conjecture~\cite[Section~5]{Branden2011} at the smallest previously open index $r = 5$ and for all larger $r$.
+Moreover, $\widetilde{S}_0 \equiv 0$, for every $r \in \{1, 2, 3, 4\}$ all zeros of the entire function $\widetilde{S}_r[e^z]$ are real, strictly negative, and simple, and for every integer $r \ge 5$ one has $\widetilde{S}_r[e^z] \notin \LPp$, disproving Br\"and\'en's conjecture~\cite[Section~5]{Branden2011} at the smallest previously open index $r = 5$ and for all larger $r$.
 \end{theorem}
 
-The sporadic survival of $r = 8$ has a transparent spectral-interference explanation.
-Under the substitution $z = -w^2/4$, the entire functions $S_r[e^z]$ and $\widetilde{S}_r[e^z]$ become exact Bessel differences:
-\begin{equation}\label{eq:bessel-eval}
-g_r(w) := S_r[e^{-w^2/4}] = J_0(w) - (-1)^r J_{2r}(w),
-\qquad
-\widetilde{g}_r(w) := \widetilde{S}_r[e^{-w^2/4}] = \frac{2}{w}\bigl(J_1(w) - (-1)^r J_{2r+1}(w)\bigr).
-\end{equation}
-For $w > 2r$, both $J_0(w)$ and $(-1)^r J_{2r}(w)$ oscillate with the same asymptotic phase as $w \to \infty$, but $J_{2r}(w)$ trails $J_0(w)$ by a monotonically decreasing Debye phase lag $\Delta\Phi(w)$ whose maximum at the turning point $w = 2r$ is $\Delta\Phi(2r) = 2r(\frac{\pi}{2} - 1) \approx 1.1416\,r$.
-For $r \le 5$, one has $\Delta\Phi(2r) < 2\pi$, so no beat node occurs.
-At $r = 6, 7$, the first beat node $\Delta\Phi(w) = 2\pi$ forms near the Airy peak of $J_{2r}$ and forces real zeros off the real axis.
-At $r = 8$, the single beat node ($w \approx 21.52$, close to the seventh zero $j_{0,7} \approx 21.21$ of $J_0$) aligns closely with a zero of $J_0$, preserving all real sign changes with a small positive scaled Laguerre margin ($h_8(w) \approx 1.82 \times 10^{-4}$ near $w \approx 22.09$).
-For every $r \ge 9$, either a beat node or the $\Theta(r^{-1/3})$ Airy peak of $J_{2r}$ overwhelming the $\Theta(r^{-1/2})$ oscillation of $J_0$ forces $L_1 < 0$.
-In addition, passing from $e^z$ to $(1 + z/N)^N$ yields explicit finite-degree polynomial counterexamples in $\Pp$:
+Passing from $e^z$ to $(1 + z/N)^N$ also yields explicit finite-degree polynomial counterexamples in $\Pp$ certified purely in exact integer/rational arithmetic:
 
 \begin{proposition}[Explicit finite-degree polynomial counterexamples]\label{prop:poly-counter}
 For the binomial polynomials $(1 + z)^N \in \Pp$:
 \begin{enumerate}
-\item[(i)] $S_6[(1 + z)^{400}] \notin \Pp$, certified by the exact rational Laguerre inequality violation
+\item[(i)] $S_6[(1 + z)^{400}] \notin \Pp$, certified by exact rational evaluation over $\Q$:
 \[
 L_1\bigl(S_6[(1 + z)^{400}]\bigr)\!\left(-\frac{42}{160000}\right) < 0
 \qquad \bigl(\approx -889050.9761\bigr).
 \]
-\item[(ii)] $\widetilde{S}_5[(1 + z)^{2000}] \notin \Pp$, certified by
+\item[(ii)] $\widetilde{S}_5[(1 + z)^{2000}] \notin \Pp$, certified by exact rational evaluation over $\Q$:
 \[
 L_1\bigl(\widetilde{S}_5[(1 + z)^{2000}]\bigr)\!\left(-\frac{33}{4000000}\right) < 0
 \qquad \bigl(\approx -1.924485410e+13\bigr).
@@ -151,14 +151,45 @@ L_1\bigl(\widetilde{S}_5[(1 + z)^{2000}]\bigr)\!\left(-\frac{33}{4000000}\right)
 \end{enumerate}
 \end{proposition}
 
-\paragraph{Structure of the proof.}
-Section~\ref{sec:reduction} establishes the Bessel identities~\eqref{eq:bessel-eval}, the order-$1/2$ Hadamard equivalence, and the algebraic Laguerre-ODE reduction.
-Section~\ref{sec:positive} proves the positive cases $r \in \{5, 8\}$ (and gives a unified proof for all $r \in \{1,2,3,4,5,8\}$) via our two-step Bessel telescoping identity, a self-contained horizontal-ray Volterra bound on $\operatorname{Re} w \ge 0$, Rouch\'e's theorem on squares $\Gamma_k$, and certified sign-alternation grids.
-Section~\ref{sec:asymptotic} proves from first principles (with zero unproved handbook constants) elementary $O(\nu^{-1})$ error bounds for $J_\nu(\nu)$ and $J_\nu'(\nu)$ via a 5-term AM-GM monotonicity lemma, and deploys a concave first-exit ODE bootstrap on $[\nu, \nu + 2\pi + 2/25]$ proving Laguerre $L_1 < 0$ uniformly for all integers $\nu \ge 320$ (hence all $r \ge 160$ for both $S_r$ and $\widetilde{S}_r$).
-Section~\ref{sec:finite} completes Theorems~\ref{thm:main-even} and~\ref{thm:main-odd} and Proposition~\ref{prop:poly-counter} via certified 200-digit Arb witnesses for the finitely many remaining indices $r \le 159$.
-Section~\ref{sec:verification} summarizes our five-layer computational and Lean~4.36.0 verification suite, and Appendices~\ref{app:constants} through~\ref{app:lean} reproduce every certificate parameter and Lean declaration verbatim so the paper is completely self-contained.
+\begin{remark}[Heuristic spectral-interference mechanism behind the $r = 8$ island]
+Under the substitution $z = -w^2/4$, Lemma~\ref{lem:bessel-equiv} transforms $S_r[e^z]$ and $\widetilde{S}_r[e^z]$ into exact Bessel differences:
+\begin{equation}\label{eq:bessel-eval}
+g_r(w) := S_r[e^{-w^2/4}] = J_0(w) - (-1)^r J_{2r}(w),
+\qquad
+\widetilde{g}_r(w) := \widetilde{S}_r[e^{-w^2/4}] = \frac{2}{w}\bigl(J_1(w) - (-1)^r J_{2r+1}(w)\bigr).
+\end{equation}
+Heuristically, for $w > 2r$, both $J_0(w)$ and $(-1)^r J_{2r}(w)$ oscillate with the same asymptotic phase as $w \to \infty$, while in Debye's approximation $J_{2r}(w)$ trails $J_0(w)$ by a decreasing phase lag $\Delta\Phi(w) := \sqrt{w^2 - (2r)^2} - w + 2r\arcsin(2r/w)$ whose maximum at the turning point $w = 2r$ is $\Delta\Phi(2r) = 2r(\frac{\pi}{2} - 1) \approx 1.1416\,r$.
+For $r \le 5$, one has $\Delta\Phi(2r) < 2\pi$, so no beat node occurs.
+At $r = 6$ and $r = 7$, the first beat node $\Delta\Phi(w) = 2\pi$ falls near the Airy peak of $J_{2r}$ and forces zeros off the real axis.
+At $r = 8$, the single beat node ($w \approx 21.52$, close to the seventh zero $j_{0,7} \approx 21.21$ of $J_0$) aligns closely with a zero of $J_0$, preserving all real sign changes with a small positive scaled Laguerre margin ($h_8(w) \approx 1.82 \times 10^{-4}$ near $w \approx 22.09$).
+For $r \ge 9$, destructive interference near a beat node or the $\Theta(r^{-1/3})$ turning-point peak of $J_{2r}$ overwhelming the $\Theta(r^{-1/2})$ amplitude of $J_0$ forces $L_1 < 0$.
+The rigorous proofs in Sections~\ref{sec:positive} through~\ref{sec:finite} do not rely on Debye's heuristic approximation.
+\end{remark}
 
-\section{Bessel Representation and Exact Laguerre-ODE Reduction}\label{sec:reduction}
+\paragraph{Structure of the paper.}
+Section~\ref{sec:reduction} recalls Br\"and\'en's characterization verbatim, proves the Bessel identities~\eqref{eq:bessel-eval} and the genus-$0$ Hadamard equivalence, and derives the unified Laguerre-ODE reduction.
+Section~\ref{sec:positive} establishes both even and odd two-step Bessel telescoping identities, a self-contained horizontal-ray Volterra bound on $\operatorname{Re} w \ge 0$, and Rouch\'e zero exhaustion on squares $\Gamma_k$ and $\widetilde{\Gamma}_k$, giving self-contained proofs of all positive cases ($r \in \{1,2,3,4,5,8\}$ for $S_r$ and $r \in \{1,2,3,4\}$ for $\widetilde{S}_r$) including simplicity of all zeros.
+Section~\ref{sec:asymptotic} proves from first principles (with zero external handbook remainder constants) elementary $O(\nu^{-1})$ bounds for $J_\nu(\nu)$ and $J_\nu'(\nu)$ via a 5-term AM-GM monotonicity lemma, and deploys a concave first-exit ODE bootstrap on $[\nu, \nu + 2\pi + 2/25]$ proving Laguerre $L_1 < 0$ uniformly for all integers $\nu \ge 320$ (hence all $r \ge 160$ for both $S_r$ and $\widetilde{S}_r$).
+Section~\ref{sec:finite} completes Theorems~\ref{thm:main-even} and~\ref{thm:main-odd} and Proposition~\ref{prop:poly-counter} via certified 200-digit Arb witnesses for $r \le 159$ and exact integer Horner evaluations over $\Q$.
+Section~\ref{sec:verification} documents our five-layer computational and formal verification suite, and Appendices~\ref{app:constants} through~\ref{app:lean} reproduce every analytic constant, rational bracket, Rouch\'e threshold, sign-alternation grid, Laguerre witness, and Lean~4 declaration verbatim.
+
+\section{Br\"and\'en's Reduction, Bessel Identities, and Laguerre-ODE Identity}\label{sec:reduction}
+
+We first record the P\'olya-Schur reduction established by Br\"and\'en~\cite{Branden2011}.
+
+\begin{theorem}[Br\"and\'en~\cite{Branden2011}, Theorems~4.1 and~4.2]\label{thm:branden}
+Let $r \in \Z_{\ge 0}$.
+\begin{enumerate}
+\item[(a)] The operator $S_r$ maps $\Pp$ into $\Pp \cup \{0\}$ if and only if $S_r$ maps $\LPp$ into $\LPp \cup \{0\}$, which holds if and only if $S_r[e^z] \in \LPp \cup \{0\}$.
+\item[(b)] The operator $\widetilde{S}_r$ maps $\Pp$ into $\Pp \cup \{0\}$ if and only if $\widetilde{S}_r$ maps $\LPp$ into $\LPp \cup \{0\}$, which holds if and only if $\widetilde{S}_r[e^z] \in \LPp \cup \{0\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}
+The implications (i) $\implies$ (ii) $\implies$ (iii) in Theorems~\ref{thm:main-even} and~\ref{thm:main-odd} are elementary: $\Pp \subset \LPp$ gives (i) $\implies$ (ii), and applying $S_r$ or $\widetilde{S}_r$ to $(1 + z/N)^N \in \Pp$ yields real-rooted polynomials converging uniformly on compact subsets of $\C$ to $S_r[e^z]$ or $\widetilde{S}_r[e^z]$ as $N \to \infty$, so Hurwitz's theorem gives (ii) $\implies$ (iii).
+The deep converse (iii) $\implies$ (i) is established by Br\"and\'en~\cite[Theorems~4.1 and~4.2]{Branden2011} via the Borcea-Br\"and\'en characterization of stability preservers~\cite{BorceaBranden2009} and multiplier sequences~\cite{PolyaSchur1914}.
+Thus the equivalence (iii) $\iff$ (iv) in both Theorems~\ref{thm:main-even} and~\ref{thm:main-odd} is proved completely self-containedly in the present paper, while the equivalence with (i) and (ii) rests on Theorem~\ref{thm:branden}.
+\end{remark}
 
 \begin{lemma}[Bessel identities and order-$1/2$ Hadamard equivalence]\label{lem:bessel-equiv}
 Let $r \ge 1$ be an integer.
@@ -170,8 +201,9 @@ S_r[e^z] = I_0(2\sqrt{z}) - I_{2r}(2\sqrt{z}),
 \widetilde{S}_r[e^z] = \frac{I_1(2\sqrt{z}) - I_{2r+1}(2\sqrt{z})}{\sqrt{z}},
 \]
 and consequently~\eqref{eq:bessel-eval} holds for all $w \in \C$, where $g_r$ and $\widetilde{g}_r$ are even entire functions satisfying $g_r(0) = \widetilde{g}_r(0) = 1$.
-\item[(ii)] Both $S_r[e^z]$ and $\widetilde{S}_r[e^z]$ are real entire functions of order $\rho = 1/2$ with strictly positive Taylor coefficients.
+\item[(ii)] Both $S_r[e^z]$ and $\widetilde{S}_r[e^z]$ are real entire functions of order $\rho = 1/2$ (hence genus $0$) with strictly positive Taylor coefficients.
 Consequently, $S_r[e^z] \in \LPp$ if and only if every zero of $g_r$ in $\C$ is real, and $\widetilde{S}_r[e^z] \in \LPp$ if and only if every zero of $\widetilde{g}_r$ in $\C$ is real.
+Moreover, simplicity of all zeros of $g_r$ (resp.\ $\widetilde{g}_r$) is equivalent to simplicity of all zeros of $S_r[e^z]$ (resp.\ $\widetilde{S}_r[e^z]$).
 \end{enumerate}
 \end{lemma}
 
@@ -180,23 +212,31 @@ Consequently, $S_r[e^z] \in \LPp$ if and only if every zero of $g_r$ in $\C$ is 
 \[
 S_r[e^z]
 = \sum_{k=0}^\infty \frac{z^k}{(k!)^2} - \sum_{k=r}^\infty \frac{z^k}{(k-r)!(k+r)!}
-= I_0(2\sqrt{z}) - I_{2r}(2\sqrt{z}).
+= I_0(2\sqrt{z}) - I_{2r}(2\sqrt{z}),
 \]
-Similarly,
+and similarly
 \[
 \widetilde{S}_r[e^z]
 = \sum_{k=0}^\infty \frac{z^k}{k!(k+1)!} - \sum_{k=r}^\infty \frac{z^k}{(k-r)!(k+r+1)!}
 = \frac{I_1(2\sqrt{z}) - I_{2r+1}(2\sqrt{z})}{\sqrt{z}}.
 \]
-For every $k \ge r$, $(k-r)!(k+r)! > (k!)^2$ because $\prod_{j=1}^r (k+j) > \prod_{j=1}^r (k-j+1)$, and similarly $(k-r)!(k+r+1)! > k!(k+1)!$; hence all Taylor coefficients of $S_r[e^z]$ and $\widetilde{S}_r[e^z]$ are strictly positive, with constant term $1$.
+For every $k \ge r \ge 1$,
+\begin{align*}
+\frac{(k!)^2}{(k-r)!(k+r)!} &= \prod_{j=1}^r \frac{k - j + 1}{k + j} \le \frac{k}{k + 1} < 1, \\
+\frac{k!(k+1)!}{(k-r)!(k+r+1)!} &= \prod_{j=1}^r \frac{k - j + 1}{k + j + 1} \le \frac{k}{k + 2} < 1,
+\end{align*}
+so every Taylor coefficient is strictly positive, with constant term $1$.
 Setting $z = -w^2/4$ (so $2\sqrt{z} = i w$ and $I_\nu(iw) = i^\nu J_\nu(w)$) yields~\eqref{eq:bessel-eval} identically on $\C$ by analytic continuation.
 
-(ii) Since $0 < [z^k]S_r[e^z] \le (k!)^{-2}$ and $0 < [z^k]\widetilde{S}_r[e^z] \le (k!(k+1)!)^{-1}$, while for $k \ge r$ one has $[z^k]S_r[e^z] = \frac{1}{(k!)^2}(1 - \frac{k!k!}{(k-r)!(k+r)!}) \ge \frac{r}{k!(k+1)!}$ (and similarly $[z^k]\widetilde{S}_r[e^z] \ge \frac{r}{k!(k+2)!}$), Stirling's formula gives the exact order
+(ii) From the bounds just proved, for every $k \ge r$ we have
 \[
-\rho = \limsup_{k \to \infty} \frac{k \log k}{-\log |c_k|} = \frac{1}{2}.
+\frac{1}{k!(k+1)!} \le [z^k]S_r[e^z] \le \frac{1}{(k!)^2},
+\qquad
+\frac{2}{k!(k+2)!} \le [z^k]\widetilde{S}_r[e^z] \le \frac{1}{k!(k+1)!}.
 \]
-Because $\rho = 1/2 < 1$, both entire functions have genus $0$ and nonzero value $1$ at $z = 0$.
+By Stirling's formula, both entire functions have exact order $\rho = \limsup_{k \to \infty} \frac{k \log k}{-\log |c_k|} = \frac{1}{2}$ (note that the upper bound alone already forces $\rho \le 1/2 < 1$, hence genus $0$).
 If every zero of $g_r$ is real, then by evenness and $g_r(0) = 1$, the zeros of $g_r$ occur in nonzero real pairs $\pm \alpha_m$ ($\alpha_m > 0$), so the zeros of $S_r[e^z]$ are strictly negative real numbers $-\alpha_m^2 / 4 < 0$ with $\sum_m \alpha_m^{-2} < \infty$.
+Since $g_r'(w) = -\frac{w}{2} (S_r[e^z])'(-w^2/4)$ and $\alpha_m \neq 0$, a zero $\alpha_m$ of $g_r$ is simple if and only if $-\alpha_m^2/4$ is a simple zero of $S_r[e^z]$.
 By Hadamard's factorization theorem for genus $0$, $S_r[e^z] = \prod_m (1 + 4z/\alpha_m^2)$, which lies in $\LPp$ by~\eqref{eq:lp-hadamard}.
 Conversely, if $S_r[e^z] \in \LPp$, then by~\eqref{eq:lp-hadamard} and $S_r[e^0] = 1$ every zero $z_0$ satisfies $z_0 < 0$, so every zero $w_0$ of $g_r(w) = S_r[e^{-w^2/4}]$ satisfies $w_0^2 = -4 z_0 > 0$, hence $w_0 \in \R$.
 The identical argument applies to $\widetilde{S}_r[e^z]$ and $\widetilde{g}_r$.
@@ -237,10 +277,7 @@ For any $C^2$ function $G(w) = f(-w^2/4)$, the chain rule yields $f'(x) = -(2/w)
 \frac{w^2}{4}\bigl(f'(x)^2 - f(x) f''(x)\bigr) = G'(w)^2 - G(w) G''(w) + \frac{1}{w} G(w) G'(w).
 \end{equation}
 For $\epsilon = 0$, $G(w) = g_r(w) = u(w) = J_0(w) - s J_{2r}(w)$.
-Using the Bessel differential equation $w^2 J_\mu'' + w J_\mu' = -(w^2 - \mu^2) J_\mu$ for $\mu = 0$ and $\mu = \nu = 2r$ gives
-\[
-w^2 u'' + w u' = -w^2 u - s \nu^2 J_\nu.
-\]
+Using the Bessel differential equation $w^2 J_\mu'' + w J_\mu' = -(w^2 - \mu^2) J_\mu$ for $\mu = 0$ and $\mu = \nu = 2r$ gives $w^2 u'' + w u' = -w^2 u - s \nu^2 J_\nu$.
 Substituting $-u'' = u'/w + u + s(\nu^2/w^2) J_\nu$ into~\eqref{eq:lag-chain} produces
 \[
 h_r(w) = (u')^2 + \frac{2}{w} u u' + u^2 + s \frac{\nu^2}{w^2} u J_\nu
@@ -261,40 +298,64 @@ Substituting $-u'' = u'/w + (1 - 1/w^2) u + s((\nu^2 - 1)/w^2) J_\nu$ yields
 establishing~\eqref{eq:laguerre-unified} in both cases.
 \end{proof}
 
-\section{Positive Cases \texorpdfstring{$r \in \{5, 8\}$}{r in {5, 8}} via Telescoping and Rouch\'e Exhaustion}\label{sec:positive}
+\section{Unified Positive Cases via Two-Step Telescoping and Rouch\'e Exhaustion}\label{sec:positive}
 
-To prove $S_5[e^z] \in \LPp$ and $S_8[e^z] \in \LPp$ (and indeed to obtain a single unified proof for all $r \in \{1, 2, 3, 4, 5, 8\}$), we compare $g_r(w)$ directly with the entire function $h_r^{\mathrm{ref}}(w) := \frac{2 r^2}{w} J_1(w)$.
+To prove $S_r[e^z] \in \LPp$ for all $r \in \{1, 2, 3, 4, 5, 8\}$ and $\widetilde{S}_r[e^z] \in \LPp$ for all $r \in \{1, 2, 3, 4\}$ (together with simplicity of all zeros) in a completely self-contained framework, we compare $g_r(w)$ with $h_r^{\mathrm{ref}}(w) := \frac{2 r^2}{w} J_1(w)$ and $\widetilde{g}_r(w)$ with $\widetilde{h}_r^{\mathrm{ref}}(w) := \frac{4 r(r+1)}{w^2} J_2(w)$.
 
-\begin{lemma}[Two-step Bessel telescoping identity]\label{lem:telescoping}
-For every integer $r \ge 1$ and every $w \in \C \setminus \{0\}$,
+\begin{lemma}[Even and odd two-step Bessel telescoping identities]\label{lem:telescoping}
+For every integer $r \ge 1$ and every $w \in \C \setminus \{0\}$ (with empty sums interpreted as $0$ when $r = 1$):
+\begin{enumerate}
+\item[(i)] (Even family)
 \begin{align}
 g_r(w) &= \frac{2}{w} \sum_{j=0}^{r-1} (-1)^j (2j + 1)\, J_{2j+1}(w), \label{eq:tel1} \\
 g_r(w) - \frac{2 r^2}{w} J_1(w) &= \frac{8}{w^2} \sum_{m=1}^{r-1} (-1)^m m (r^2 - m^2)\, J_{2m}(w), \label{eq:tel2}
 \end{align}
-with the empty sum interpreted as $0$ when $r = 1$. Moreover, $\sum_{m=1}^{r-1} m(r^2 - m^2) = \frac{1}{4} r^2(r^2 - 1)$.
+with weight sum $\sum_{m=1}^{r-1} m(r^2 - m^2) = \frac{1}{4} r^2(r^2 - 1)$.
+\item[(ii)] (Odd family)
+\begin{align}
+\widetilde{g}_r(w) &= \frac{8}{w^2} \sum_{m=1}^{r} (-1)^{m-1} m\, J_{2m}(w), \label{eq:otel1} \\
+\widetilde{g}_r(w) - \frac{4 r(r + 1)}{w^2} J_2(w) &= \frac{8}{w^3} \sum_{j=1}^{r-1} (-1)^j (2j + 1)\bigl(r(r + 1) - j(j + 1)\bigr)\, J_{2j+1}(w), \label{eq:otel2}
+\end{align}
+with weight sum $\sum_{j=1}^{r-1} (2j + 1)\bigl(r(r + 1) - j(j + 1)\bigr) = \frac{1}{2}(r - 1)r(r + 1)(r + 2)$.
+\end{enumerate}
 \end{lemma}
 
 \begin{proof}
 Recall the Bessel three-term recurrence $J_{n-1}(w) + J_{n+1}(w) = \frac{2n}{w} J_n(w)$ for $n \ge 1$.
-Summing $(-1)^j(J_{2j}(w) + J_{2j+2}(w)) = \frac{2(2j+1)}{w}(-1)^j J_{2j+1}(w)$ over $j = 0, \dots, r - 1$ telescopes immediately to $J_0(w) + (-1)^{r-1} J_{2r}(w) = g_r(w)$, proving~\eqref{eq:tel1}.
 
-Next, since $\sum_{j=0}^{r-1} (2j + 1) = r^2$, we have
+(i) Summing $(-1)^j(J_{2j}(w) + J_{2j+2}(w)) = \frac{2(2j+1)}{w}(-1)^j J_{2j+1}(w)$ over $j = 0, \dots, r - 1$ telescopes to $J_0(w) + (-1)^{r-1} J_{2r}(w) = g_r(w)$, proving~\eqref{eq:tel1}.
+Since $\sum_{j=0}^{r-1} (2j + 1) = r^2$, we have
 \[
 g_r(w) - \frac{2 r^2}{w} J_1(w) = \frac{2}{w} \sum_{j=1}^{r-1} (2j + 1)\bigl((-1)^j J_{2j+1}(w) - J_1(w)\bigr).
 \]
 Applying the recurrence a second time,
-\[
+\begin{equation}\label{eq:odd-diff}
 (-1)^j J_{2j+1}(w) - J_1(w)
 = \sum_{m=1}^{j} (-1)^m \bigl(J_{2m-1}(w) + J_{2m+1}(w)\bigr)
 = \frac{4}{w} \sum_{m=1}^{j} (-1)^m m\, J_{2m}(w).
-\]
-Substituting this into the preceding display and interchanging the order of summation yields
+\end{equation}
+Substituting~\eqref{eq:odd-diff} and interchanging the order of summation yields
 \[
 g_r(w) - \frac{2 r^2}{w} J_1(w)
 = \frac{8}{w^2} \sum_{m=1}^{r-1} (-1)^m m \left(\sum_{j=m}^{r-1} (2j + 1)\right) J_{2m}(w)
 = \frac{8}{w^2} \sum_{m=1}^{r-1} (-1)^m m (r^2 - m^2)\, J_{2m}(w),
 \]
-proving~\eqref{eq:tel2}. The summation identity $4 \sum_{m=1}^{r-1} m(r^2 - m^2) = 2 r^2 (r-1)r - r^2(r-1)^2 = r^2(r^2 - 1)$ is immediate.
+proving~\eqref{eq:tel2}. The identity $4 \sum_{m=1}^{r-1} m(r^2 - m^2) = r^2(r^2 - 1)$ is immediate.
+
+(ii) Multiplying~\eqref{eq:odd-diff} at $j = r$ by $-2/w$ directly gives~\eqref{eq:otel1}.
+Next, since $\sum_{m=1}^{r} m = \frac{r(r + 1)}{2}$, we have
+\[
+\widetilde{g}_r(w) - \frac{4 r(r + 1)}{w^2} J_2(w)
+= \frac{8}{w^2} \sum_{m=2}^{r} m\bigl((-1)^{m-1} J_{2m}(w) - J_2(w)\bigr).
+\]
+For every $m \ge 2$, the recurrence yields
+\[
+(-1)^{m-1} J_{2m}(w) - J_2(w)
+= \sum_{j=1}^{m-1} (-1)^j \bigl(J_{2j}(w) + J_{2j+2}(w)\bigr)
+= \frac{2}{w} \sum_{j=1}^{m-1} (-1)^j (2j + 1)\, J_{2j+1}(w).
+\]
+Substituting and interchanging sums using $\sum_{m=j+1}^{r} m = \frac{1}{2}(r(r + 1) - j(j + 1))$ produces~\eqref{eq:otel2}.
+Finally, $2\sum_{j=1}^{r-1} (2j + 1)(r(r+1) - j(j+1)) = 2 r(r+1)(r^2 - 1) - r^2(r^2 - 1) = (r - 1)r(r + 1)(r + 2)$ (using $2\sum_{j=0}^{r-1}(2j+1)j(j+1) = r^2(r^2 - 1)$).
 \end{proof}
 
 \begin{lemma}[Self-contained horizontal-ray Volterra bound for $J_\nu$]\label{lem:volterra}
@@ -318,111 +379,144 @@ and consequently
 \end{lemma}
 
 \begin{proof}
-Set $u_\nu(w) := w^{1/2} J_\nu(w)$ on $\operatorname{Re} w > 0$, where $u_\nu$ satisfies the reduced Bessel equation
-\[
-u_\nu''(w) + u_\nu(w) = \frac{\nu^2 - 1/4}{w^2}\, u_\nu(w).
-\]
+Set $u_\nu(w) := w^{1/2} J_\nu(w)$ on $\operatorname{Re} w > 0$, where $u_\nu$ satisfies the reduced Bessel equation $u_\nu''(w) + u_\nu(w) = \frac{\nu^2 - 1/4}{w^2}\, u_\nu(w)$.
 Fix $w = x + i y$ with $x > 0$ and $y \in \R$, and define $d_\nu(t) := u_\nu(t + iy) - \sqrt{\frac{2}{\pi}}\cos(t + iy - \frac{\nu\pi}{2} - \frac{\pi}{4})$ for $t \ge x$.
 By Hankel's leading asymptotic along the horizontal ray $\operatorname{Im} \zeta = y$ as $\operatorname{Re} \zeta \to +\infty$ (Watson~\cite[\S7.21]{Watson1944}), $d_\nu(t) \to 0$ and $d_\nu'(t) \to 0$ as $t \to +\infty$, while $|u_\nu(t + iy)|$ stays bounded for fixed $y$.
-Integrating the identity $\frac{d}{dt}[\sin(t - x) d_\nu'(t) - \cos(t - x) d_\nu(t)] = \sin(t - x)(d_\nu''(t) + d_\nu(t))$ over $t \in [x, T]$ and letting $T \to +\infty$ yields the exact Volterra integral equation
+Integrating $\frac{d}{dt}[\sin(t - x) d_\nu'(t) - \cos(t - x) d_\nu(t)] = \sin(t - x)(d_\nu''(t) + d_\nu(t))$ over $t \in [x, T]$ and letting $T \to +\infty$ yields the exact Volterra integral equation
 \begin{equation}\label{eq:volterra-eq}
-d_\nu(x) = \left(\nu^2 - \frac{1}{4}\right) \int_0^\infty \frac{\sin s}{(w + s)^2}\, u_\nu(w + s)\, ds.
+d_\nu(x) = \left(\nu^2 - \frac{1}{4}\right) \int_0^\infty \frac{\sin \tau}{(w + \tau)^2}\, u_\nu(w + \tau)\, d\tau.
 \end{equation}
-Crucially, because $s \ge 0$ is real, $|\sin s| \le 1$ and $\operatorname{Im}(w + s) = y$ is constant along the ray.
-For any $x > 0$ and $y \in \R$, write $x = |w|\cos\theta$ and $|y| = |w|\sin\theta$ with $\theta \in [0, \pi/2)$.
-When $y = 0$, $\int_0^\infty \frac{ds}{(x + s)^2} = \frac{1}{x}$.
-When $y \neq 0$, substituting $x + s = |y| \tan \phi$ gives
+Because $\tau \ge 0$ is real, $|\sin \tau| \le 1$ and $\operatorname{Im}(w + \tau) = y$ is constant along the ray.
+Write $x = |w|\cos\theta$ and $|y| = |w|\sin\theta$ with $\theta \in [0, \pi/2)$.
+When $y = 0$, $\int_0^\infty \frac{d\tau}{(x + \tau)^2} = \frac{1}{x}$.
+When $y \neq 0$, substituting $x + \tau = |y| \tan \phi$ gives
 \[
-\int_0^\infty \frac{ds}{(x + s)^2 + y^2} = \frac{\theta}{|y|} = \frac{\theta}{|w| \sin\theta} \le \frac{\pi}{2 |w|},
+\int_0^\infty \frac{d\tau}{(x + \tau)^2 + y^2} = \frac{\theta}{|y|} = \frac{\theta}{|w| \sin\theta} \le \frac{\pi}{2 |w|},
 \]
 since $\sin\theta / \theta$ is decreasing on $(0, \pi/2]$ and hence $\ge 2/\pi$.
 
-Let $M_\nu(w) := \sup_{s \ge 0} |u_\nu(w + s)| < \infty$.
-Since $|\cos(a + i y)| = \sqrt{\cos^2 a + \sinh^2 y} \le \cosh y$ for all $a \in \R$, taking absolute values in~\eqref{eq:volterra-eq} along the ray $w + s$ (where $|w + s| \ge |w|$) gives
+Let $M_\nu(w) := \sup_{\tau \ge 0} |u_\nu(w + \tau)| < \infty$.
+Since $|\cos(a + i y)| = \sqrt{\cos^2 a + \sinh^2 y} \le \cosh y$ for all $a \in \R$, taking absolute values in~\eqref{eq:volterra-eq} along the ray $w + \tau$ (where $|w + \tau| \ge |w|$) gives
 \[
 M_\nu(w) \le \sqrt{\frac{2}{\pi}} \cosh y + \kappa_\nu(|w|)\, M_\nu(w),
 \]
 so $M_\nu(w) \le \sqrt{\frac{2}{\pi}} \frac{\cosh y}{1 - \kappa_\nu(|w|)}$ whenever $\kappa_\nu(|w|) < 1$, proving~\eqref{eq:volterra-abs}.
-Inserting this bound back into~\eqref{eq:volterra-eq} immediately gives~\eqref{eq:volterra-complex} for $\operatorname{Re} w > 0$; continuity of both sides extends~\eqref{eq:volterra-complex} and~\eqref{eq:volterra-abs} to the boundary $\operatorname{Re} w = 0$ with $|w| > \frac{\pi}{2}|\nu^2 - 1/4|$.
+Inserting this bound back into~\eqref{eq:volterra-eq} yields~\eqref{eq:volterra-complex} for $\operatorname{Re} w > 0$; continuity of both sides extends~\eqref{eq:volterra-complex} and~\eqref{eq:volterra-abs} to $\operatorname{Re} w = 0$ with $|w| > \frac{\pi}{2}|\nu^2 - 1/4|$.
 On the real axis ($y = 0$), replacing $\kappa_\nu(|w|)$ by $\kappa_\nu^{\R}(x) = |\nu^2 - 1/4|/x$ yields~\eqref{eq:volterra-real}.
 \end{proof}
 
-For each integer $k \ge 0$, set $R_k := (k + \frac{3}{4})\pi$ and define the closed square contour
+For each integer $k \ge 0$, define $R_k := (k + \frac{3}{4})\pi$ and $\widetilde{R}_k := (k + \frac{5}{4})\pi$, together with the closed square contours
 \[
-\Gamma_k := \{w \in \C : |\operatorname{Re} w| \le R_k,\; |\operatorname{Im} w| \le R_k\}.
+\Gamma_k := \{w \in \C : |\operatorname{Re} w| \le R_k,\; |\operatorname{Im} w| \le R_k\},
+\qquad
+\widetilde{\Gamma}_k := \{w \in \C : |\operatorname{Re} w| \le \widetilde{R}_k,\; |\operatorname{Im} w| \le \widetilde{R}_k\}.
 \]
 
-\begin{lemma}[Exact zero count of $h_r^{\mathrm{ref}}(w) = \frac{2 r^2}{w} J_1(w)$ in $\Gamma_k$]\label{lem:j1-count}
-For every integer $k \ge 1$, the even entire function $h_r^{\mathrm{ref}}(w) = \frac{2 r^2}{w} J_1(w)$ has no zeros on $\partial \Gamma_k$ and has exactly $2k$ zeros (all real, nonzero, and simple) in the interior of $\Gamma_k$. Moreover, $\operatorname{sgn}(J_1(R_k)) = (-1)^k$ for all $k \ge 0$.
+\begin{lemma}[Exact zero counts of $h_r^{\mathrm{ref}}$ in $\Gamma_k$ and $\widetilde{h}_r^{\mathrm{ref}}$ in $\widetilde{\Gamma}_k$]\label{lem:j1j2-count}
+For every integer $k \ge 1$:
+\begin{enumerate}
+\item[(i)] The even entire function $h_r^{\mathrm{ref}}(w) = \frac{2 r^2}{w} J_1(w)$ has no zeros on $\partial \Gamma_k$ and has exactly $2k$ zeros (all real, nonzero, and simple) in the interior of $\Gamma_k$. Moreover, $\operatorname{sgn}(J_1(R_m)) = (-1)^m$ for all $m \ge 0$.
+\item[(ii)] The even entire function $\widetilde{h}_r^{\mathrm{ref}}(w) = \frac{4 r(r+1)}{w^2} J_2(w)$ has no zeros on $\partial \widetilde{\Gamma}_k$ and has exactly $2k$ zeros (all real, nonzero, and simple) in the interior of $\widetilde{\Gamma}_k$. Moreover, $\operatorname{sgn}(J_2(\widetilde{R}_m)) = (-1)^m$ for all $m \ge 0$.
+\end{enumerate}
 \end{lemma}
 
 \begin{proof}
-All zeros of the even entire function $J_1(w)/w$ are real, nonzero, and simple (Watson~\cite[\S15.22]{Watson1944}).
-On the interval $(0, R_0]$ with $R_0 = 3\pi/4 < 2.36$, the alternating power series $J_1(x) = \frac{x}{2}\sum_{n=0}^\infty \frac{(-1)^n (x/2)^{2n}}{n!(n+1)!}$ has strictly decreasing term magnitudes (since $(x/2)^2 < 1.4 < 2$), hence $J_1(x) > \frac{x}{2}(1 - x^2/8) > 0$, so $J_1$ has no zeros in $(0, R_0]$.
-For every integer $m \ge 1$, $R_m = (m + \frac{3}{4})\pi \ge \frac{7\pi}{4} > 5.49$, so by Lemma~\ref{lem:volterra}(ii) with $\nu = 1$,
+(i) All zeros of the even entire function $J_1(w)/w$ are real, nonzero, and simple (Watson~\cite[\S15.22]{Watson1944}).
+On $(0, R_0]$ with $R_0 = 3\pi/4 < 2.36$, the alternating power series $J_1(x) = \frac{x}{2}\sum_{n=0}^\infty \frac{(-1)^n (x/2)^{2n}}{n!(n+1)!}$ has strictly decreasing term magnitudes (since $(x/2)^2 < 1.4 < 2$), hence $J_1(x) > \frac{x}{2}(1 - x^2/8) > 0$, so $J_1$ has no zeros in $(0, R_0]$.
+For every $m \ge 1$, $R_m = (m + \frac{3}{4})\pi \ge \frac{7\pi}{4} > 5.49$, so by Lemma~\ref{lem:volterra}(ii) with $\nu = 1$,
 \[
 \left|\sqrt{R_m}\, J_1(R_m) - \sqrt{\frac{2}{\pi}} (-1)^m\right|
 \le \sqrt{\frac{2}{\pi}}\,\frac{3/4}{R_m - 3/4} < 0.16\,\sqrt{\frac{2}{\pi}},
 \]
-because $\cos(R_m - \frac{\pi}{2} - \frac{\pi}{4}) = \sin(R_m - \frac{\pi}{4}) = \sin((m + \frac{1}{2})\pi) = (-1)^m$.
-Hence $\operatorname{sgn}(J_1(R_m)) = (-1)^m$ for all $m \ge 0$, so by the intermediate value theorem $J_1$ has at least one zero in each interval $(R_{m-1}, R_m)$ ($m \ge 1$).
-On the other hand, $u_1(x) = \sqrt{x}\, J_1(x)$ solves $u_1'' + (1 - \frac{3}{4 x^2}) u_1 = 0$ on $(0, \infty)$ with $1 - \frac{3}{4 x^2} < 1$.
-By Sturm's comparison theorem against $\sin(x - c)$ (which solves $v'' + v = 0$), any two consecutive positive zeros of $J_1$ are separated by strictly more than $\pi = R_m - R_{m-1}$.
-Therefore each $(R_{m-1}, R_m)$ contains exactly one zero of $J_1$, so $J_1(w)/w$ has exactly $k$ positive zeros in $(0, R_k)$, and by evenness exactly $2k$ zeros inside $\Gamma_k$.
+because $\cos(R_m - \frac{3\pi}{4}) = (-1)^m$.
+Hence $\operatorname{sgn}(J_1(R_m)) = (-1)^m$ for all $m \ge 0$, so $J_1$ has at least one zero in each $(R_{m-1}, R_m)$ ($m \ge 1$).
+Since $u_1(x) = \sqrt{x}\, J_1(x)$ solves $u_1'' + (1 - \frac{3}{4 x^2}) u_1 = 0$ with $1 - \frac{3}{4 x^2} < 1$, Sturm's comparison theorem against $v'' + v = 0$ shows that consecutive positive zeros of $J_1$ are separated by strictly more than $\pi = R_m - R_{m-1}$.
+Therefore each $(R_{m-1}, R_m)$ contains exactly one zero of $J_1$, giving $k$ positive zeros in $(0, R_k)$ and $2k$ zeros inside $\Gamma_k$.
+
+(ii) Similarly, all zeros of the even entire function $J_2(w)/w^2$ are real, nonzero, and simple (Watson~\cite[\S15.22]{Watson1944}).
+On $(0, \widetilde{R}_0]$ with $\widetilde{R}_0 = 5\pi/4 < 3.93$, set $t := (x/2)^2 \in (0, 4)$. Then
+\[
+J_2(x) = t \left(\frac{1}{2} - \frac{t}{6} + \frac{t^2}{48} - \frac{t^3}{720} + \sum_{j=2}^\infty \frac{t^{2j}}{(2j)!(2j+2)!}\left(1 - \frac{t}{(2j+1)(2j+3)}\right)\right).
+\]
+Every tail term is strictly positive since $t < 4 < 35 \le (2j+1)(2j+3)$ for $j \ge 2$, while $P_3(t) := \frac{1}{2} - \frac{t}{6} + \frac{t^2}{48} - \frac{t^3}{720}$ satisfies $P_3'(t) = -\frac{1}{240}(t^2 - 10t + 40) < 0$ on $\R$ and hence $P_3(t) \ge P_3(4) = \frac{7}{90} > 0$.
+Thus $J_2(x) > 0$ on $(0, \widetilde{R}_0]$, so $J_2$ has no zeros in $(0, \widetilde{R}_0]$.
+At $m = 1$ ($\widetilde{R}_1 = 9\pi/4$), certified 200-digit Arb arithmetic gives $J_2(9\pi/4) \approx -0.2952141693 < 0$.
+For every $m \ge 2$, $\widetilde{R}_m \ge 13\pi/4 > 10.21$, so Lemma~\ref{lem:volterra}(ii) with $\nu = 2$ ($\cos(\widetilde{R}_m - \frac{5\pi}{4}) = (-1)^m$) yields
+\[
+\left|\sqrt{\widetilde{R}_m}\, J_2(\widetilde{R}_m) - \sqrt{\frac{2}{\pi}}(-1)^m\right|
+\le \sqrt{\frac{2}{\pi}}\,\frac{15/4}{\widetilde{R}_m - 15/4} < 0.59\,\sqrt{\frac{2}{\pi}}.
+\]
+Hence $\operatorname{sgn}(J_2(\widetilde{R}_m)) = (-1)^m$ for all $m \ge 0$.
+Because $u_2(x) = \sqrt{x}\, J_2(x)$ satisfies $u_2'' + (1 - \frac{15}{4x^2}) u_2 = 0$ with $1 - \frac{15}{4x^2} < 1$, Sturm's comparison theorem again forces consecutive positive zeros of $J_2$ to be separated by strictly more than $\pi = \widetilde{R}_m - \widetilde{R}_{m-1}$.
+Thus each $(\widetilde{R}_{m-1}, \widetilde{R}_m)$ ($m \ge 1$) contains exactly one zero of $J_2$, giving $2k$ zeros inside $\widetilde{\Gamma}_k$.
 \end{proof}
 
-\begin{proposition}[Rouch\'e dominance and real-rootedness of $g_r$ for $r \in \{1, 2, 3, 4, 5, 8\}$]\label{prop:rouche}
-For any integer $r \ge 1$ and $R > \frac{\pi}{2}\max\bigl(\frac{3}{4}, (2r - 2)^2 - \frac{1}{4}\bigr)$, define
+\begin{proposition}[Rouch\'e dominance for all positive cases]\label{prop:rouche}
+\begin{enumerate}
+\item[(a)] (Even family) Given $r \ge 1$ and $R > \frac{\pi}{2}\max\bigl(\frac{3}{4}, (2r - 2)^2 - \frac{1}{4}\bigr)$, define
 \[
 \Phi_r(R) := \frac{4}{r^2 R} \sum_{m=1}^{r-1} \frac{m(r^2 - m^2)}{1 - \kappa_{2m}(R)},
 \qquad
 \Psi(R) := \tanh R - \frac{\kappa_1(R)}{1 - \kappa_1(R)}.
 \]
-If $\Phi_r(R_{k_0}) < \Psi(R_{k_0})$ for some integer $k_0 \ge 1$, then:
-\begin{enumerate}
-\item[(i)] For every integer $k \ge k_0$, $g_r$ has no zeros on $\partial \Gamma_k$, has exactly $2k$ zeros (counted with multiplicity) inside $\Gamma_k$, and satisfies $\operatorname{sgn}(g_r(R_k)) = (-1)^k$.
-\item[(ii)] If, in addition, there exist real points $0 = t_0 < t_1 < \dots < t_{k_0 - 1} < R_{k_0}$ such that $(-1)^j g_r(t_j) > 0$ for all $j = 0, 1, \dots, k_0 - 1$, then every zero of $g_r$ in $\C$ is real, nonzero, and simple, and consequently $S_r[e^z] \in \LPp$.
+If $\Phi_r(R_{k_0}) < \Psi(R_{k_0})$ for some integer $k_0 \ge 1$, then for every $k \ge k_0$, $g_r$ has no zeros on $\partial \Gamma_k$, has exactly $2k$ zeros (counted with multiplicity) inside $\Gamma_k$, and satisfies $\operatorname{sgn}(g_r(R_k)) = (-1)^k$.
+If, in addition, there exist real points $0 = t_0 < t_1 < \dots < t_{k_0 - 1} < R_{k_0}$ with $(-1)^j g_r(t_j) > 0$ for $0 \le j \le k_0 - 1$, then every zero of $g_r$ in $\C$ is real, nonzero, and simple, hence $S_r[e^z] \in \LPp$ with simple negative zeros.
+Both hypotheses hold for all $r \in \{1, 2, 3, 4, 5, 8\}$ with $k_0 \in \{1, 3, 9, 20, 34, 101\}$.
+\item[(b)] (Odd family) For any integer $r \ge 1$ and $R > \frac{\pi}{2}\max\bigl(\frac{15}{4}, (2r - 1)^2 - \frac{1}{4}\bigr)$, define
+\[
+\widetilde{\Phi}_r(R) := \frac{2}{r(r + 1) R} \sum_{j=1}^{r-1} \frac{(2j + 1)\bigl(r(r + 1) - j(j + 1)\bigr)}{1 - \kappa_{2j+1}(R)},
+\qquad
+\widetilde{\Psi}(R) := \tanh R - \frac{\kappa_2(R)}{1 - \kappa_2(R)}.
+\]
+If $\widetilde{\Phi}_r(\widetilde{R}_{k_0}) < \widetilde{\Psi}(\widetilde{R}_{k_0})$ for some integer $k_0 \ge 1$, then for every $k \ge k_0$, $\widetilde{g}_r$ has no zeros on $\partial \widetilde{\Gamma}_k$, has exactly $2k$ zeros (counted with multiplicity) inside $\widetilde{\Gamma}_k$, and satisfies $\operatorname{sgn}(\widetilde{g}_r(\widetilde{R}_k)) = (-1)^k$.
+If, in addition, there exist real points $0 = \widetilde{t}_0 < \widetilde{t}_1 < \dots < \widetilde{t}_{k_0 - 1} < \widetilde{R}_{k_0}$ with $(-1)^j \widetilde{g}_r(\widetilde{t}_j) > 0$ for $0 \le j \le k_0 - 1$, then every zero of $\widetilde{g}_r$ in $\C$ is real, nonzero, and simple, hence $\widetilde{S}_r[e^z] \in \LPp$ with simple negative zeros.
+Both hypotheses hold for all $r \in \{1, 2, 3, 4\}$ with $k_0 \in \{3, 6, 14, 26\}$.
 \end{enumerate}
-In particular, both hypotheses hold for $r = 5$ with $k_0 = 34$ and for $r = 8$ with $k_0 = 101$ (as well as for $r \in \{1, 2, 3, 4\}$ with $k_0 \in \{1, 3, 9, 20\}$).
 \end{proposition}
 
 \begin{proof}
-(i) Note that $\Phi_r(R)$ is nonincreasing (constant $0$ for $r = 1$, strictly decreasing for $r \ge 2$) and $\Psi(R)$ is strictly increasing for $R$ in the stated domain; hence $\Phi_r(R_k) < \Psi(R_k)$ holds for every $k \ge k_0$.
+(a) Note that $\Phi_r(R)$ is nonincreasing (identically $0$ for $r = 1$, strictly decreasing for $r \ge 2$) and $\Psi(R)$ is strictly increasing on the stated domain; hence $\Phi_r(R_k) < \Psi(R_k)$ holds for every $k \ge k_0$.
 Fix $k \ge k_0$ and let $w = x + i y \in \partial \Gamma_k$ with $x = \operatorname{Re} w \ge 0$, so $|w| \ge R_k$.
-On the vertical segment $x = R_k$, $y \in [-R_k, R_k]$, we have
-\[
-\left|\sin\!\left(w - \frac{\pi}{4}\right)\right| = \left|\sin\!\left(\left(k + \frac{1}{2}\right)\pi + i y\right)\right| = |\cos(iy)| = \cosh y.
-\]
-On the horizontal segments $y = \pm R_k$, $x \in [0, R_k]$, we have
-\[
-\left|\sin\!\left(w - \frac{\pi}{4}\right)\right| = \sqrt{\sin^2\!\left(x - \frac{\pi}{4}\right) + \sinh^2 R_k} \ge \sinh R_k = (\tanh R_k)\cosh y.
-\]
-Hence $|\sin(w - \pi/4)| \ge (\tanh R_k)\cosh y$ on all of $\partial \Gamma_k \cap \{\operatorname{Re} w \ge 0\}$.
-Applying Lemma~\ref{lem:volterra}(i) with $\nu = 1$ (where $\cos(w - \frac{\pi}{2} - \frac{\pi}{4}) = \sin(w - \frac{\pi}{4})$) and monotonicity of $\kappa_1(|w|) \le \kappa_1(R_k)$ gives
+On the vertical segment $x = R_k$, $y \in [-R_k, R_k]$, we have $|\cos(w - \frac{3\pi}{4})| = |\cos(k\pi + iy)| = \cosh y$.
+On the horizontal segments $y = \pm R_k$, $x \in [0, R_k]$, we have $|\cos(w - \frac{3\pi}{4})| = \sqrt{\cos^2(x - \frac{3\pi}{4}) + \sinh^2 R_k} \ge \sinh R_k = (\tanh R_k)\cosh y$.
+Applying Lemma~\ref{lem:volterra}(i) with $\nu = 1$ and $\kappa_1(|w|) \le \kappa_1(R_k)$ gives
 \[
 \left|h_r^{\mathrm{ref}}(w)\right| = \frac{2 r^2}{|w|^{3/2}}\left|w^{1/2} J_1(w)\right|
 \ge \frac{2 r^2}{|w|^{3/2}} \sqrt{\frac{2}{\pi}}\,\cosh y\, \Psi(R_k).
 \]
-On the other hand, applying Lemma~\ref{lem:telescoping}~\eqref{eq:tel2} and Lemma~\ref{lem:volterra}(i)~\eqref{eq:volterra-abs} to each $J_{2m}(w)$ ($1 \le m \le r - 1$) yields
+On the other hand, Lemma~\ref{lem:telescoping}(i)~\eqref{eq:tel2} and Lemma~\ref{lem:volterra}(i)~\eqref{eq:volterra-abs} give
 \[
 \left|g_r(w) - h_r^{\mathrm{ref}}(w)\right|
 \le \frac{8}{|w|^{5/2}} \sqrt{\frac{2}{\pi}}\,\cosh y \sum_{m=1}^{r-1} \frac{m(r^2 - m^2)}{1 - \kappa_{2m}(R_k)}
 \le \frac{2 r^2}{|w|^{3/2}} \sqrt{\frac{2}{\pi}}\,\cosh y\, \Phi_r(R_k),
 \]
-where we used $|w| \ge R_k$ in the final inequality.
-Because $\Phi_r(R_k) < \Psi(R_k)$, we obtain $|g_r(w) - h_r^{\mathrm{ref}}(w)| < |h_r^{\mathrm{ref}}(w)|$ for all $w \in \partial \Gamma_k \cap \{\operatorname{Re} w \ge 0\}$, and by evenness of $g_r$ and $h_r^{\mathrm{ref}}$, on all of $\partial \Gamma_k$.
-By Rouch\'e's theorem and Lemma~\ref{lem:j1-count}, $g_r$ has exactly $2k$ zeros (counted with multiplicity) inside $\Gamma_k$ and none on $\partial \Gamma_k$.
-Evaluating at $w = R_k \in \partial \Gamma_k$ gives $|g_r(R_k) - h_r^{\mathrm{ref}}(R_k)| < |h_r^{\mathrm{ref}}(R_k)|$, forcing $\operatorname{sgn}(g_r(R_k)) = \operatorname{sgn}(h_r^{\mathrm{ref}}(R_k)) = (-1)^k$.
+using $|w| \ge R_k$.
+Since $\Phi_r(R_k) < \Psi(R_k)$, we obtain $|g_r(w) - h_r^{\mathrm{ref}}(w)| < |h_r^{\mathrm{ref}}(w)|$ on $\partial \Gamma_k \cap \{\operatorname{Re} w \ge 0\}$, and by evenness on all of $\partial \Gamma_k$.
+By Rouch\'e's theorem and Lemma~\ref{lem:j1j2-count}(i), $g_r$ has exactly $2k$ zeros (counted with multiplicity) inside $\Gamma_k$ and none on $\partial \Gamma_k$.
+At $w = R_k \in \partial \Gamma_k$, $|g_r(R_k) - h_r^{\mathrm{ref}}(R_k)| < |h_r^{\mathrm{ref}}(R_k)|$ forces $\operatorname{sgn}(g_r(R_k)) = \operatorname{sgn}(h_r^{\mathrm{ref}}(R_k)) = (-1)^k$.
 
-(ii) With $t_{k_0} := R_{k_0}$, we have $(-1)^j g_r(t_j) > 0$ for all $j = 0, 1, \dots, k_0$.
-By the intermediate value theorem, $g_r$ has at least one real zero in each open interval $(t_{j-1}, t_j)$ ($1 \le j \le k_0$), hence at least $k_0$ distinct positive real zeros in $(0, R_{k_0})$, and by evenness at least $2 k_0$ distinct real zeros in $\Gamma_{k_0}$.
-For every $k \ge k_0$, $\operatorname{sgn}(g_r(R_k)) = (-1)^k$ and $\operatorname{sgn}(g_r(R_{k+1})) = (-1)^{k+1}$ force at least one real zero in $(R_k, R_{k+1})$ and hence at least two additional distinct real zeros in $\Gamma_{k+1} \setminus \Gamma_k$.
-By induction on $k \ge k_0$, $g_r$ has at least $2k$ distinct real zeros inside $\Gamma_k$, while part~(i) asserts that $g_r$ has exactly $2k$ complex zeros counted with multiplicity inside $\Gamma_k$.
-Therefore every zero of $g_r$ inside $\Gamma_k$ is real, nonzero (since $g_r(0) = 1$), and simple.
-Since $\bigcup_{k \ge k_0} \Gamma_k = \C$, every zero of $g_r$ in $\C$ is real, nonzero, and simple, so $S_r[e^z] \in \LPp$ by Lemma~\ref{lem:bessel-equiv}(ii).
+Setting $t_{k_0} := R_{k_0}$, we have $(-1)^j g_r(t_j) > 0$ for all $j = 0, 1, \dots, k_0$, yielding by the intermediate value theorem at least $k_0$ distinct positive real zeros in $(0, R_{k_0})$ and by evenness at least $2k_0$ distinct real zeros in $\Gamma_{k_0}$.
+For each $k \ge k_0$, the sign flip between $R_k$ and $R_{k+1}$ supplies at least two additional distinct real zeros in $\Gamma_{k+1} \setminus \Gamma_k$.
+By induction on $k \ge k_0$, $g_r$ has at least $2k$ distinct real zeros inside $\Gamma_k$, matching the exact Rouch\'e count of $2k$ complex zeros with multiplicity.
+Hence every zero of $g_r$ inside $\Gamma_k$ (and therefore in $\C = \bigcup_{k \ge k_0} \Gamma_k$) is real, nonzero (as $g_r(0) = 1$), and simple, so $S_r[e^z] \in \LPp$ with simple negative zeros by Lemma~\ref{lem:bessel-equiv}(ii).
 
-Finally, for $r = 5$ at $k_0 = 34$ ($R_{34} = \frac{139\pi}{4} \approx 109.1703447$) we have $\Phi_5(R_{34}) \approx 0.8993661110 < 0.9890909091 \approx \Psi(R_{34})$, and for $r = 8$ at $k_0 = 101$ ($R_{101} = \frac{407\pi}{4} \approx 319.6570525$) we have $\Phi_8(R_{101}) \approx 0.8575129545 < 0.9963008631 \approx \Psi(R_{101})$ (see Table~\ref{tab:rouche} in Appendix~\ref{app:constants}).
-The explicit rational grids $\{t_j\}$ of lengths $1, 3, 9, 20, 34, 101$ for $r = 1, 2, 3, 4, 5, 8$, certified in 200-digit Arb ball arithmetic (with minimum signed magnitudes $0.03638900810$ for $S_5$ and $0.002586983826$ for $S_8$), are listed in full in Appendix~\ref{app:sign-grids}.
+(b) The proof for $\widetilde{g}_r$ is completely parallel.
+On $\partial \widetilde{\Gamma}_k \cap \{\operatorname{Re} w \ge 0\}$ ($k \ge k_0$), $|\cos(w - \frac{5\pi}{4})| = |\cos(k\pi + iy)| = \cosh y$ on the vertical side $x = \widetilde{R}_k$ and $|\cos(w - \frac{5\pi}{4})| \ge \sinh \widetilde{R}_k = (\tanh \widetilde{R}_k)\cosh y$ on $y = \pm \widetilde{R}_k$.
+Applying Lemma~\ref{lem:volterra}(i) with $\nu = 2$ gives
+\[
+\left|\widetilde{h}_r^{\mathrm{ref}}(w)\right| = \frac{4 r(r + 1)}{|w|^{5/2}}\left|w^{1/2} J_2(w)\right|
+\ge \frac{4 r(r + 1)}{|w|^{5/2}}\sqrt{\frac{2}{\pi}}\,\cosh y\,\widetilde{\Psi}(\widetilde{R}_k),
+\]
+while Lemma~\ref{lem:telescoping}(ii)~\eqref{eq:otel2} and Lemma~\ref{lem:volterra}(i)~\eqref{eq:volterra-abs} yield
+\begin{align*}
+\left|\widetilde{g}_r(w) - \widetilde{h}_r^{\mathrm{ref}}(w)\right|
+&\le \frac{8}{|w|^{7/2}}\sqrt{\frac{2}{\pi}}\,\cosh y \sum_{j=1}^{r-1} \frac{(2j + 1)\bigl(r(r + 1) - j(j + 1)\bigr)}{1 - \kappa_{2j+1}(\widetilde{R}_k)} \\
+&\le \frac{4 r(r + 1)}{|w|^{5/2}}\sqrt{\frac{2}{\pi}}\,\cosh y\,\widetilde{\Phi}_r(\widetilde{R}_k).
+\end{align*}
+Hence $\widetilde{\Phi}_r(\widetilde{R}_k) < \widetilde{\Psi}(\widetilde{R}_k)$ implies $|\widetilde{g}_r - \widetilde{h}_r^{\mathrm{ref}}| < |\widetilde{h}_r^{\mathrm{ref}}|$ on $\partial \widetilde{\Gamma}_k$ by evenness.
+Rouch\'e's theorem, Lemma~\ref{lem:j1j2-count}(ii), and the identical zero-exhaustion induction conclude that every zero of $\widetilde{g}_r$ in $\C$ is real, nonzero, and simple.
+
+All ten Rouch\'e dominance inequalities ($r \in \{1,2,3,4,5,8\}$ even and $r \in \{1,2,3,4\}$ odd) are verified in 200-digit Arb arithmetic and tabulated in Tables~\ref{tab:rouche} and~\ref{tab:odd-rouche} of Appendix~\ref{app:constants}, and all ten explicit rational sign-alternation grids are listed verbatim in Appendix~\ref{app:sign-grids}.
 \end{proof}
 
 \section{Uniform Analytic Obstruction for All \texorpdfstring{$r \ge 160$}{r >= 160}}\label{sec:asymptotic}
@@ -481,29 +575,29 @@ J_\nu'(\nu) - c_{J'} \nu^{-2/3} &= -\frac{1}{\pi}\int_\pi^\infty g_0(u)\sin(\nu 
 \end{align}
 
 We claim that $r_f'(u) < 0$ and $r_g'(u) > 0$ everywhere on $(0, \pi)$.
-Writing $s := \theta/2 \in (0, \pi/2)$ so that $u = 2s - \sin(2s)$, $1 - \cos\theta = 2\sin^2 s$, and $\sin\theta = 2\sin s \cos s$:
+Writing $\phi := \theta/2 \in (0, \pi/2)$ so that $u = 2\phi - \sin(2\phi)$, $1 - \cos\theta = 2\sin^2 \phi$, and $\sin\theta = 2\sin \phi \cos \phi$:
 \begin{itemize}
 \item Differentiating $r_f$ with respect to $\theta$ gives
 \[
 \frac{dr_f}{d\theta} = -\frac{8(1 - \cos\theta)}{(6u)^{5/3}} + \frac{\sin\theta}{(1 - \cos\theta)^2},
 \]
-so $\frac{dr_f}{d\theta} < 0 \iff \sin\theta\,(6u)^{5/3} < 8(1 - \cos\theta)^3 \iff 3(2s - \sin(2s)) < 4\sin^3(s)(\cos s)^{-3/5}$.
-Let $k(s) := 4\sin^3(s)(\cos s)^{-3/5} - 3(2s - \sin(2s))$. Then $k(0) = 0$ and
+so $\frac{dr_f}{d\theta} < 0 \iff \sin\theta\,(6u)^{5/3} < 8(1 - \cos\theta)^3 \iff 3(2\phi - \sin(2\phi)) < 4\sin^3(\phi)(\cos \phi)^{-3/5}$.
+Let $k(\phi) := 4\sin^3(\phi)(\cos \phi)^{-3/5} - 3(2\phi - \sin(2\phi))$. Then $k(0) = 0$ and
 \[
-k'(s) = \frac{12\sin^2 s}{5(\cos s)^{8/5}}\Bigl(1 + 4\cos^2 s - 5(\cos^2 s)^{4/5}\Bigr).
+k'(\phi) = \frac{12\sin^2 \phi}{5(\cos \phi)^{8/5}}\Bigl(1 + 4\cos^2 \phi - 5(\cos^2 \phi)^{4/5}\Bigr).
 \]
-Setting $X := (\cos s)^{2/5} \in (0, 1)$, we have the exact algebraic factorization
+Setting $X := (\cos \phi)^{2/5} \in (0, 1)$, we have the exact algebraic factorization
 \[
 1 + 4 X^5 - 5 X^4 = (1 - X)^2 (1 + 2X + 3X^2 + 4X^3) > 0
 \]
 (equivalently, strict 5-term AM-GM on $1, X^5, X^5, X^5, X^5$).
-Thus $k'(s) > 0$ on $(0, \pi/2)$, so $k(s) > 0$ and $r_f'(u) < 0$ on $(0, \pi)$.
+Thus $k'(\phi) > 0$ on $(0, \pi/2)$, so $k(\phi) > 0$ and $r_f'(u) < 0$ on $(0, \pi)$.
 \item Differentiating $r_g$ with respect to $\theta$ gives
 \[
-\frac{dr_g}{d\theta} = -\frac{4(1 - \cos\theta)}{(6u)^{4/3}} + \frac{1}{2\sin^2(\theta/2)} = -\frac{8\sin^2 s}{(6u)^{4/3}} + \frac{1}{2\sin^2 s},
+\frac{dr_g}{d\theta} = -\frac{4(1 - \cos\theta)}{(6u)^{4/3}} + \frac{1}{2\sin^2(\theta/2)} = -\frac{8\sin^2 \phi}{(6u)^{4/3}} + \frac{1}{2\sin^2 \phi},
 \]
-so $\frac{dr_g}{d\theta} > 0 \iff 16\sin^4 s < (6u)^{4/3} \iff h(s) := 3s - \frac{3}{2}\sin(2s) - 2\sin^3 s > 0$.
-Since $h(0) = 0$ and $h'(s) = 3 - 3\cos(2s) - 6\sin^2 s \cos s = 6\sin^2 s\,(1 - \cos s) > 0$ on $(0, \pi/2)$, we have $h(s) > 0$ and hence $r_g'(u) > 0$ on $(0, \pi)$.
+so $\frac{dr_g}{d\theta} > 0 \iff 16\sin^4 \phi < (6u)^{4/3} \iff h(\phi) := 3\phi - \frac{3}{2}\sin(2\phi) - 2\sin^3 \phi > 0$.
+Since $h(0) = 0$ and $h'(\phi) = 3 - 3\cos(2\phi) - 6\sin^2 \phi \cos \phi = 6\sin^2 \phi\,(1 - \cos \phi) > 0$ on $(0, \pi/2)$, we have $h(\phi) > 0$ and hence $r_g'(u) > 0$ on $(0, \pi)$.
 \end{itemize}
 
 Next compute the endpoint limits as $\theta \to 0^+$: since $6u = \theta^3(1 - \frac{\theta^2}{20} + O(\theta^4))$, we have $f_0(u) = \frac{2}{\theta^2} + \frac{1}{15} + O(\theta^2)$ while $f(u) = \frac{2}{\theta^2} + \frac{1}{6} + O(\theta^2)$, so $r_f(0^+) = \frac{1}{15} - \frac{1}{6} = -\frac{1}{10}$.
@@ -540,10 +634,10 @@ Consequently, $S_r[e^z] \notin \LPp$ and $\widetilde{S}_r[e^z] \notin \LPp$ for 
 \end{theorem}
 
 \begin{proof}
-We divide the proof into three self-contained steps.
+Throughout the proof, $s := (-1)^r \in \{-1, +1\}$ denotes the parity sign. We proceed in three self-contained steps.
 
 \paragraph{Step 1 (Existence of the witness $w_* \in [\nu, \nu + D]$).}
-Set $s := (-1)^r$ and $v(w) := J_\epsilon(w)$.
+Set $v(w) := J_\epsilon(w)$.
 Consider the centers $c_m := (m + \frac{1 + 2\epsilon}{4})\pi$ with $m \in \Z_{\ge 1}$ and $m \equiv r \pmod 2$.
 Since consecutive centers with $m \equiv r \pmod 2$ are separated by exactly $2\pi$, the interval $[\nu + \delta, \nu + 2\pi + \delta]$ contains at least one such center $c_m$, so the subinterval $I_m := [c_m - \delta, c_m + \delta]$ lies entirely inside $[\nu, \nu + D]$.
 For $\nu \ge 320$, Lemma~\ref{lem:volterra}(ii) applied to $J_{\epsilon+1}$ gives, for all $x \in I_m$,
@@ -555,7 +649,7 @@ k_{\epsilon+1}(\nu) := \frac{|(\epsilon+1)^2 - 1/4|}{\nu - |(\epsilon+1)^2 - 1/4
 \]
 At $x = c_m \pm \delta$, $\cos(x - \frac{(\epsilon+1)\pi}{2} - \frac{\pi}{4}) = \cos((m - \frac{1}{2})\pi \pm \delta) = \pm (-1)^m \sin\delta$.
 Since $k_{\epsilon+1}(\nu) \le k_{\epsilon+1}(320) \le \frac{15}{1265} < \frac{39989}{1000000} < \sin(1/25)$, $J_{\epsilon+1}$ takes opposite signs at $c_m - \delta$ and $c_m + \delta$, so by the intermediate value theorem there exists $w_* \in (c_m - \delta, c_m + \delta) \subset [\nu, \nu + D]$ with $J_{\epsilon+1}(w_*) = 0$.
-Using the Bessel derivative identity $J_0'(w) = -J_1(w)$ ($\epsilon = 0$) and $J_1'(w) = \frac{1}{w} J_1(w) - J_2(w)$ ($\epsilon = 1$), we obtain at $w_*$ the exact relation
+Using the Bessel derivative identities $J_0'(w) = -J_1(w)$ ($\epsilon = 0$) and $J_1'(w) = \frac{1}{w} J_1(w) - J_2(w)$ ($\epsilon = 1$), we obtain at $w_*$ the exact relation
 \begin{equation}\label{eq:vprime-wstar}
 v'(w_*) = \frac{\epsilon}{w_*}\, v(w_*).
 \end{equation}
@@ -581,18 +675,18 @@ y'_{0,\mathrm{lo,s}}(\nu) &:= c_{J'} - C_{J'} \nu^{-1/3}, &
 y'_{0,\mathrm{hi,s}}(\nu) &:= c_{J'} + C_{J'} \nu^{-1/3} + \tfrac{1}{2} y_{0,\mathrm{hi,s}}(\nu)\,\nu^{-2/3}
 \end{align*}
 (dropping the positive term $\frac{1}{2\sqrt{\nu}} J_\nu(\nu)$ from the lower bound on $y'(\nu)$ to preserve monotonicity).
-For all $s \ge 0$, the exact algebraic inequality
+For all $\tau \ge 0$, the exact algebraic inequality
 \[
-0 < 1 - \frac{\nu^2 - 1/4}{(\nu + s)^2} = \frac{2\nu s + s^2 + 1/4}{(\nu + s)^2} \le \frac{2s}{\nu} + \frac{1}{4\nu^2}
+0 < 1 - \frac{\nu^2 - 1/4}{(\nu + \tau)^2} = \frac{2\nu \tau + \tau^2 + 1/4}{(\nu + \tau)^2} \le \frac{2\tau}{\nu} + \frac{1}{4\nu^2}
 \]
-holds (equivalently, $\nu^2(8\nu s + 4s^2 + 1) \le (8\nu s + 1)(\nu + s)^2$, whose difference is $12\nu^2 s^2 + 8\nu s^3 + 2\nu s + s^2 \ge 0$).
+holds (equivalently, $\nu^2(8\nu \tau + 4\tau^2 + 1) \le (8\nu \tau + 1)(\nu + \tau)^2$, whose difference is $12\nu^2 \tau^2 + 8\nu \tau^3 + 2\nu \tau + \tau^2 \ge 0$).
 
-Define $T_* := \sup\{T \in [0, D] : y(\nu + s) > 0 \text{ for all } s \in [0, T]\}$.
-Since $y(\nu) \ge \nu^{1/6} y_{0,\mathrm{lo,s}}(\nu) > 0$ for all $\nu \ge 320$, $T_* > 0$.
-On $[0, T_*]$, $y(\nu + s) \ge 0$ implies $y''(\nu + s) \le 0$, hence $y'(\nu + s) \le y'(\nu)$ and $y(\nu + s) \le y(\nu) + s\, y'(\nu) \le \nu^{1/6} y_{0,\mathrm{hi,s}}(\nu) + s\,\nu^{-1/6} y'_{0,\mathrm{hi,s}}(\nu)$.
+Define $T_* := \sup\{T \in [0, D] : y(\nu + \tau) > 0 \text{ for all } \tau \in [0, T]\}$.
+Since $y(\nu) \ge \nu^{1/6} y_{0,\mathrm{lo,s}}(\nu) > 0$ for all $\nu \ge 320$, we have $T_* > 0$.
+On $[0, T_*]$, $y(\nu + \tau) \ge 0$ implies $y''(\nu + \tau) \le 0$, hence $y'(\nu + \tau) \le y'(\nu)$ and $y(\nu + \tau) \le y(\nu) + \tau\, y'(\nu) \le \nu^{1/6} y_{0,\mathrm{hi,s}}(\nu) + \tau\,\nu^{-1/6} y'_{0,\mathrm{hi,s}}(\nu)$.
 Integrating $y''$ twice over $[0, t]$ for any $t \in [0, T_*]$ yields
 \[
-y(\nu + t) = y(\nu) + t y'(\nu) + \int_0^t (t - s) y''(\nu + s)\,ds
+y(\nu + t) = y(\nu) + t y'(\nu) + \int_0^t (t - \tau) y''(\nu + \tau)\,d\tau
 \ge \nu^{1/6} y_{0,\mathrm{lo,s}}(\nu) + q_\nu(t),
 \]
 where
@@ -679,10 +773,9 @@ Since $\nu = 2r \ge 320$ and $\nu = 2r + 1 \ge 321 > 320$ for all $r \ge 160$, L
 \section{Finite-Range Certification and Proofs of Main Theorems}\label{sec:finite}
 
 \begin{proof}[Proof of Theorem~\ref{thm:main-even}]
-Equivalence of (i), (ii), and (iii) is Br\"and\'en's characterization~\eqref{eq:branden-even}~\cite[Theorem~4.1]{Branden2011}.
+Equivalence of (i), (ii), and (iii) is Theorem~\ref{thm:branden}(a) (Br\"and\'en~\cite[Theorem~4.1]{Branden2011}).
 For $r = 0$, $S_0[f] \equiv 0$, so (iii) holds trivially.
-For $r \in \{1, 2, 3, 4\}$, $S_r[e^z] \in \LPp$ was proved by Br\"and\'en~\cite[Proposition~5.2]{Branden2011} and Yoshida~\cite[Proposition~3.1]{Yoshida2013}, and also follows uniformly together with simplicity of all zeros from Proposition~\ref{prop:rouche}.
-For $r \in \{5, 8\}$, Proposition~\ref{prop:rouche} together with the certified sign-alternation grids in Appendix~\ref{app:sign-grids} proves that all zeros of $g_r$ in $\C$ are real, nonzero, and simple, hence $S_5[e^z], S_8[e^z] \in \LPp$ with simple negative zeros.
+For every $r \in \{1, 2, 3, 4, 5, 8\}$ (recovering the previously known cases $r \in \{1,2,3,4\}$ of Br\"and\'en~\cite[Proposition~5.2]{Branden2011} and Yoshida~\cite[Proposition~3.1]{Yoshida2013}, and establishing the new cases $r = 5$ and $r = 8$), Proposition~\ref{prop:rouche}(a) together with the certified Rouch\'e bounds in Table~\ref{tab:rouche} and sign-alternation grids in Appendix~\ref{app:sign-grids} proves that every zero of $g_r$ in $\C$ is real, nonzero, and simple, hence $S_r[e^z] \in \LPp$ with simple negative zeros.
 
 Conversely, for every integer $r \ge 160$, Theorem~\ref{thm:asymptotic} ($\epsilon = 0$) gives $S_r[e^z] \notin \LPp$.
 For each of the remaining $153$ indices $r \in \{6, 7\} \cup \{9, 10, \dots, 159\}$, Table~\ref{tab:even-witnesses} in Appendix~\ref{app:witnesses} specifies an explicit rational point $w_r = m_r/100 \in \Q_{>0}$ at which certified 200-digit Arb ball arithmetic verifies $h_r(w_r) < 0$ (the least negative value among all $153$ indices occurs at $r = 14$, $w_{14} = 6354/100$, where $h_{14}(w_{14}) \approx -8.163908531e-5$ with Arb ball radius $< 10^{-150}$).
@@ -690,32 +783,36 @@ By Lemma~\ref{lem:laguerre-ode}, $S_r[e^z] \notin \LPp$ for every $r \in \{6, 7\
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:main-odd}]
-Equivalence of (i), (ii), and (iii) is Br\"and\'en's characterization~\eqref{eq:branden-odd}~\cite[Theorem~4.2]{Branden2011}.
-For $r = 0$, $\widetilde{S}_0 \equiv 0$; for $r \in \{1, 2, 3, 4\}$, $\widetilde{S}_r[e^z] \in \LPp$ was established by Br\"and\'en~\cite[Proposition~5.3]{Branden2011} and Yoshida~\cite[Proposition~3.2]{Yoshida2013}.
-For every integer $r \ge 160$, Theorem~\ref{thm:asymptotic} ($\epsilon = 1$, $\nu = 2r + 1 \ge 321 > 320$) gives $\widetilde{S}_r[e^z] \notin \LPp$.
+Equivalence of (i), (ii), and (iii) is Theorem~\ref{thm:branden}(b) (Br\"and\'en~\cite[Theorem~4.2]{Branden2011}).
+For $r = 0$, $\widetilde{S}_0 \equiv 0$.
+For every $r \in \{1, 2, 3, 4\}$ (providing a self-contained proof recovering Br\"and\'en~\cite[Proposition~5.3]{Branden2011} and Yoshida~\cite[Proposition~3.2]{Yoshida2013} and additionally proving simplicity of all zeros), Proposition~\ref{prop:rouche}(b) together with Table~\ref{tab:odd-rouche} and Appendix~\ref{app:sign-grids} proves that every zero of $\widetilde{g}_r$ in $\C$ is real, nonzero, and simple, hence $\widetilde{S}_r[e^z] \in \LPp$ with simple negative zeros.
+
+Conversely, for every integer $r \ge 160$, Theorem~\ref{thm:asymptotic} ($\epsilon = 1$, $\nu = 2r + 1 \ge 321 > 320$) gives $\widetilde{S}_r[e^z] \notin \LPp$.
 For each of the remaining $155$ indices $r \in \{5, 6, \dots, 159\}$, Table~\ref{tab:odd-witnesses} in Appendix~\ref{app:witnesses} provides an explicit rational point $w_r = \widetilde{m}_r/100 \in \Q_{>0}$ certified in 200-digit Arb arithmetic to satisfy $\widetilde{h}_r(w_r) < 0$ (the least negative value occurs at $r = 20$, $w_{20} = 6866/100$, where $\widetilde{h}_{20}(w_{20}) \approx -0.0001996531905$ with Arb ball radius $< 10^{-150}$).
 By Lemma~\ref{lem:laguerre-ode}, $\widetilde{S}_r[e^z] \notin \LPp$ for every $r \ge 5$.
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{prop:poly-counter}]
 For any polynomial $P \in \Pp$, Lemma~\ref{lem:laguerre-ode} requires $L_1(P)(z) = P'(z)^2 - P(z)P''(z) \ge 0$ for all $z \in \R$.
-(i) For $P(z) = S_6[(1+z)^{400}] = \sum_{k=0}^{400}\bigl(\binom{400}{k}^2 - \binom{400}{k-6}\binom{400}{k+6}\bigr) z^k$, exact rational Horner evaluation over $\Q$ at $z_1 = -42/160000$ gives $L_1(P)(z_1) < 0$ ($L_1(P)(z_1) \approx -889050.9761$), so $P \notin \Pp$.
-(ii) For $Q(z) = \widetilde{S}_5[(1+z)^{2000}] = \sum_{k=0}^{1999}\bigl(\binom{2000}{k}\binom{2000}{k+1} - \binom{2000}{k-5}\binom{2000}{k+6}\bigr) z^k$, 200-digit Arb Horner evaluation at $z_2 = -33/4000000$ certifies $L_1(Q)(z_2) < 0$ ($L_1(Q)(z_2) \approx -1.924485410e+13$), so $Q \notin \Pp$.
+(i) For $P(z) = S_6[(1+z)^{400}] = \sum_{k=0}^{400}\bigl(\binom{400}{k}^2 - \binom{400}{k-6}\binom{400}{k+6}\bigr) z^k$, exact rational Horner evaluation over $\Q$ at $z_1 = -42/160000$ gives $L_1(P)(z_1) < 0$ (with decimal value $\approx -889050.9761$), so $P \notin \Pp$.
+(ii) For $Q(z) = \widetilde{S}_5[(1+z)^{2000}] = \sum_{k=0}^{1999}\bigl(\binom{2000}{k}\binom{2000}{k+1} - \binom{2000}{k-5}\binom{2000}{k+6}\bigr) z^k$, exact homogeneous integer Horner evaluation over $\Z$ at $z_2 = p/q = -33/4000000$ computes the exact integer $q^{3996} L_1(Q)(p/q) < 0$ (independently cross-checked in 200-digit Arb to be $\approx -1.924485410e+13$), so $Q \notin \Pp$.
 \end{proof}
 
 \section{Multi-Layer Computational and Formal Verification}\label{sec:verification}
 
-Every analytic certificate, rational witness, and algebraic identity in this paper is independently verified across five layers in the public MIT repository \url{https://github.com/lluiseriksson/shifted-turan-lp-classification}:
+All analytic certificates, rational witnesses, and algebraic identities in this paper are independently verified across five distinct layers in the public MIT repository \url{https://github.com/lluiseriksson/shifted-turan-lp-classification} (with automated GitHub Actions CI):
 \begin{enumerate}
-\item \textbf{Zero-float interval and exact-$\Q$ verifier (\texttt{verify/verify\_zero\_float.py}):} Enforces an AST $(0,0,0)$ invariant (zero float literals, zero \texttt{float()} calls, zero floating-point math imports) on both \texttt{verify\_zero\_float.py} and \texttt{verify/certificates.py}. Uses 200-digit \texttt{python-flint} (Arb) rigorous ball arithmetic and exact \texttt{fractions.Fraction} arithmetic to certify Lemmas~\ref{lem:telescoping} through~\ref{lem:jnu-turning}, Proposition~\ref{prop:rouche} (all interior sign-alternation grids for $S_1, S_2, S_3, S_4, S_5, S_8$ of lengths $1, 3, 9, 20, 34, 101$), Theorem~\ref{thm:asymptotic} at $\nu_0 = 320$, all $153 + 155$ Laguerre witnesses, and Proposition~\ref{prop:poly-counter}.
-\item \textbf{Independent 50-digit \texttt{mpmath} cross-check (\texttt{verify/hp\_check.py}):} Independently re-verifies every constant, sign-alternation grid, Laguerre witness, and asymptotic bound at $60$ to $120$ decimal digits, confirms zero non-real zeros of $g_5$ inside $|w| = R_{34}$ and $g_8$ inside $|w| = R_{101}$ via direct argument-principle winding integration, and locates explicit non-real zeros for representative failing cases (e.g., $w \approx 13.107489 + 0.769724\,i$ for $S_6$, $w \approx 16.669905 + 0.987260\,i$ for $S_7$, $w \approx 26.460508 + 0.625941\,i$ for $S_9$, and $w \approx 11.386993 + 0.301028\,i$ for $\widetilde{S}_5$).
-\item \textbf{Adversarial test suite (\texttt{tests/test\_verify.py}):} Runs under \texttt{pytest -W error}, checking the AST $(0,0,0)$ invariant, exact digit-for-digit parity between \texttt{paper/main.tex} and \texttt{verify/cert\_summary.json}, and negative adversarial controls (confirming that $S_5$ and $S_8$ fail to exhibit $h_r < 0$, that $S_6$ and $S_7$ fail sign alternation, and that $\nu = 300 < 313$ fails the monotone bootstrap).
-\item \textbf{Lean~4.36.0 \texttt{Init}-only formalization (\texttt{lean/}):} Compiled with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and verified via \texttt{AuditAxioms.lean} to depend only on standard axioms subset of $\{\texttt{propext}, \texttt{Quot.sound}\}$. See Appendix~\ref{app:lean} for the exact correspondence table.
+\item \textbf{Zero-float Arb and exact-$\Q$ verifier (\texttt{verify/verify\_zero\_float.py}):} Enforces an AST $(0,0,0)$ invariant (zero float literals, zero \texttt{float()} calls, zero floating-point math imports) on both \texttt{verify\_zero\_float.py} and \texttt{verify/certificates.py}. Uses 200-digit \texttt{python-flint} (Arb) rigorous ball arithmetic and exact integer/\texttt{Fraction} arithmetic to certify Lemmas~\ref{lem:telescoping} through~\ref{lem:jnu-turning}, Proposition~\ref{prop:rouche} (all ten Rouch\'e bounds and sign-alternation grids for $S_1, S_2, S_3, S_4, S_5, S_8$ and $\widetilde{S}_1, \widetilde{S}_2, \widetilde{S}_3, \widetilde{S}_4$), Theorem~\ref{thm:asymptotic} at $\nu_0 = 320$, all $153 + 155$ Laguerre witnesses, and Proposition~\ref{prop:poly-counter} (both parts in exact integer/rational arithmetic).
+\item \textbf{Independent high-precision \texttt{mpmath} cross-check (\texttt{verify/hp\_check.py}):} Independently re-verifies every constant, sign-alternation grid, Laguerre witness, and asymptotic bound at $60$ to $120$ decimal digits, confirms zero non-real zeros of $g_5$ inside $|w| = R_{34}$, $g_8$ inside $|w| = R_{101}$, and $\widetilde{g}_4$ inside $|w| = \widetilde{R}_{26}$ via direct argument-principle winding integration, and locates explicit non-real zeros for representative failing cases (e.g., $w \approx 13.107489 + 0.769724\,i$ for $S_6$, $w \approx 16.669905 + 0.987260\,i$ for $S_7$, $w \approx 26.460508 + 0.625941\,i$ for $S_9$, and $w \approx 11.386993 + 0.301028\,i$ for $\widetilde{S}_5$).
+\item \textbf{TeX-to-certificate parity audit:} The script \path{verify/check_tex_parity.py} checks exact digit-for-digit agreement across \path{paper/main.tex}, \path{verify/cert_summary.json}, \path{verify/certificates.py}, and \path{lean/AuditAxioms.lean} for every analytic constant, both Rouch\'e tables, all ten sign-alternation grids, all $308$ Laguerre witness pairs, and all $18$ Lean declarations.
+\item \textbf{Adversarial test suite (\texttt{tests/test\_verify.py}):} Runs under \texttt{pytest -W error}, testing the AST $(0,0,0)$ invariant, TeX parity, positive certifications, and negative adversarial controls (verifying that $S_4, S_5, S_8$ satisfy $h_r > 0$ at near-minimum points, that $k_0 - 1$ violates $\Phi_r(R) < \Psi(R)$ for $S_5$ and $S_8$, and that $\nu = 300 < 313$ yields $\mathcal{U}_0(300) > 0$).
+\item \textbf{Lean~4.36.0 \texttt{Init}-only formalization (\texttt{lean/}):} Compiled with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}, and audited by \texttt{lean/AuditAxioms.lean} to depend only on standard axioms subset of $\{\texttt{propext}, \texttt{Quot.sound}\}$.
+Because \texttt{Init}-only Lean~4 does not contain transcendental Bessel functions or complex contour integration, this formal layer specifically certifies the algebraic core (even and odd Bessel telescoping, Laguerre-ODE algebraic reductions, the 5-term AM-GM factorization, exact rational threshold brackets at $\nu_0 = 320$ and Rouch\'e margins, and the abstract zero-exhaustion counting theorem), while transcendental evaluations are certified by Layers~1 and~2. See Appendix~\ref{app:lean} for all $18$ declarations and their formal statements.
 \end{enumerate}
 
 \appendix
 
-\section{Analytic Constants, Rational Brackets, and Rouch\'e Table}\label{app:constants}
+\section{Analytic Constants, Rational Brackets, and Rouch\'e Tables}\label{app:constants}
 
 At $\nu_0 = 320$ ($r_0 = 160$) with $\delta = 1/25$ and $D = 2\pi + 2/25$, the exact constants certified in 200-digit Arb arithmetic are:
 \begin{align*}
@@ -731,7 +828,7 @@ The exact rational brackets certified in \texttt{verify/verify\_zero\_float.py} 
 \toprule
 Quantity & Rational lower bound & Rational upper bound & Role \\
 \midrule
-$\pi$ & $314159/100000$ & $314160/100000$ & $D$, $\kappa_\nu$, $R_k$ \\
+$\pi$ & $314159/100000$ & $314160/100000$ & $D$, $\kappa_\nu$, $R_k$, $\widetilde{R}_k$ \\
 $c_J$ & $447307/1000000$ & $447308/1000000$ & $J_\nu(\nu)$ main constant \\
 $c_{J'}$ & $410850/1000000$ & $410851/1000000$ & $J_\nu'(\nu)$ main constant \\
 $C_J$ & $127323/1000000$ & $127324/1000000$ & $J_\nu(\nu)$ error constant \\
@@ -749,7 +846,7 @@ At $\nu_0 = 320$, both $\epsilon = 0$ and $\epsilon = 1$ satisfy $T_{1,\epsilon}
 
 \begin{table}[ht]
 \centering\small
-\caption{Certified Rouch\'e dominance thresholds $\Phi_r(R_{k_0}) < \Psi(R_{k_0})$ for all positive cases $r \in \{1, 2, 3, 4, 5, 8\}$ (Proposition~\ref{prop:rouche}).}\label{tab:rouche}
+\caption{Certified even Rouch\'e dominance thresholds $\Phi_r(R_{k_0}) < \Psi(R_{k_0})$ for all positive cases $r \in \{1, 2, 3, 4, 5, 8\}$ (Proposition~\ref{prop:rouche}(a)).}\label{tab:rouche}
 \begin{tabular}{rrrrrr}
 \toprule
 $r$ & $k_0$ & $R_{k_0} = (k_0 + 3/4)\pi$ & $\Phi_r(R_{k_0})$ & $\Psi(R_{k_0})$ & Margin $\Psi - \Phi_r$ \\
@@ -764,11 +861,26 @@ $r$ & $k_0$ & $R_{k_0} = (k_0 + 3/4)\pi$ & $\Phi_r(R_{k_0})$ & $\Psi(R_{k_0})$ &
 \end{tabular}
 \end{table}
 
-\section{Sign-Alternation Certificates for \texorpdfstring{$r \in \{1, 2, 3, 4, 5, 8\}$}{r in {1, 2, 3, 4, 5, 8}}}\label{app:sign-grids}
+\begin{table}[ht]
+\centering\small
+\caption{Certified odd Rouch\'e dominance thresholds $\widetilde{\Phi}_r(\widetilde{R}_{k_0}) < \widetilde{\Psi}(\widetilde{R}_{k_0})$ for all positive cases $r \in \{1, 2, 3, 4\}$ (Proposition~\ref{prop:rouche}(b)).}\label{tab:odd-rouche}
+\begin{tabular}{rrrrrr}
+\toprule
+$r$ & $k_0$ & $\widetilde{R}_{k_0} = (k_0 + 5/4)\pi$ & $\widetilde{\Phi}_r(\widetilde{R}_{k_0})$ & $\widetilde{\Psi}(\widetilde{R}_{k_0})$ & Margin $\widetilde{\Psi} - \widetilde{\Phi}_r$ \\
+\midrule
+1 & 3 & 13.35176878 & 0 & 0.2105263158 & 0.2105263158 \\
+2 & 6 & 22.77654674 & 0.4428659286 & 0.6511627907 & 0.2082968621 \\
+3 & 14 & 47.90928797 & 0.6999317837 & 0.8598130841 & 0.1598813004 \\
+4 & 26 & 85.60839981 & 0.8449471936 & 0.9261083744 & 0.08116118080 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Each integer entry lists $100\,t_j$ for the exact rational sample point $t_j \in \Q_{\ge 0}$ satisfying $0 = t_0 < t_1 < \dots < t_{k_0 - 1} < R_{k_0}$ and $(-1)^j g_r(t_j) > 0$ (together with $(-1)^{k_0} g_r(R_{k_0}) > 0$ from Proposition~\ref{prop:rouche}).
+\section{Sign-Alternation Certificates for All Positive Cases}\label{app:sign-grids}
 
-\paragraph{Certificates for $S_1, S_2, S_3, S_4$:}
+Each integer entry lists $100\,t_j$ (even family) or $100\,\widetilde{t}_j$ (odd family) for the exact rational sample points satisfying $(-1)^j g_r(t_j) > 0$ or $(-1)^j \widetilde{g}_r(\widetilde{t}_j) > 0$ on $[0, R_{k_0})$ or $[0, \widetilde{R}_{k_0})$.
+
+\paragraph{Even certificates for $S_1, S_2, S_3, S_4$:}
 \begin{itemize}
 \item $S_1$ ($k_0 = 1$, $\min_j (-1)^j g_1(t_j) = 1.000000000$): $100\,t_j =$ 0.
 \item $S_2$ ($k_0 = 3$, $\min_j (-1)^j g_2(t_j) \approx 0.2728679291$): $100\,t_j =$ 0, 442, 820.
@@ -776,7 +888,8 @@ Each integer entry lists $100\,t_j$ for the exact rational sample point $t_j \in
 \item $S_4$ ($k_0 = 20$, $\min_j (-1)^j g_4(t_j) \approx 0.05214367262$): $100\,t_j =$ 0, 402, 674, 992, 1373, 1713, 2043, 2369, 2691, 3011, 3331, 3649, 3967, 4284, 4600, 4917, 5233, 5549, 5864, 6180.
 \end{itemize}
 
-\paragraph{Certificate for $S_5$ ($k_0 = 34$, $R_{34} = 139\pi/4 \approx 109.1703447$, $\min_j (-1)^j g_5(t_j) \approx 0.03638900810$):}
+\noindent\textbf{Even certificate for $S_5$.}
+$k_0 = 34$, $R_{34} = 139\pi/4 \approx 109.1703447$, $\min_j (-1)^j g_5(t_j) \approx 0.03638900810$:
 \begin{center}\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{r@{\;}r r@{\;}r r@{\;}r r@{\;}r r@{\;}r r@{\;}r r@{\;}r}
 \toprule
@@ -790,7 +903,8 @@ $j$ & $100t_j$ & $j$ & $100t_j$ & $j$ & $100t_j$ & $j$ & $100t_j$ & $j$ & $100t_
 \bottomrule
 \end{tabular}\end{center}
 
-\paragraph{Certificate for $S_8$ ($k_0 = 101$, $R_{101} = 407\pi/4 \approx 319.6570525$, $\min_j (-1)^j g_8(t_j) \approx 0.002586983826$):}
+\noindent\textbf{Even certificate for $S_8$.}
+$k_0 = 101$, $R_{101} = 407\pi/4 \approx 319.6570525$, $\min_j (-1)^j g_8(t_j) \approx 0.002586983826$:
 \begin{center}\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{r@{\;}r r@{\;}r r@{\;}r r@{\;}r r@{\;}r r@{\;}r r@{\;}r r@{\;}r}
 \toprule
@@ -811,6 +925,14 @@ $j$ & $100t_j$ & $j$ & $100t_j$ & $j$ & $100t_j$ & $j$ & $100t_j$ & $j$ & $100t_
 12 & 3835 & 25 & 8008 & 38 & 12120 & 51 & 16218 & 64 & 20310 & 77 & 24399 & 90 & 28487 &  &  \\
 \bottomrule
 \end{tabular}\end{center}
+
+\paragraph{Odd certificates for $\widetilde{S}_1, \widetilde{S}_2, \widetilde{S}_3, \widetilde{S}_4$:}
+\begin{itemize}
+\item $\widetilde{S}_1$ ($k_0 = 3$, $\min_j (-1)^j \widetilde{g}_1(\widetilde{t}_j) \approx 0.02027342904$): $100\,\widetilde{t}_j =$ 0, 678, 1002.
+\item $\widetilde{S}_2$ ($k_0 = 6$, $\min_j (-1)^j \widetilde{g}_2(\widetilde{t}_j) \approx 0.01162426405$): $100\,\widetilde{t}_j =$ 0, 574, 956, 1288, 1612, 1933.
+\item $\widetilde{S}_3$ ($k_0 = 14$, $\min_j (-1)^j \widetilde{g}_3(\widetilde{t}_j) \approx 0.002878617965$): $100\,\widetilde{t}_j =$ 0, 515, 852, 1233, 1571, 1900, 2223, 2545, 2864, 3183, 3500, 3817, 4134, 4450.
+\item $\widetilde{S}_4$ ($k_0 = 26$, $\min_j (-1)^j \widetilde{g}_4(\widetilde{t}_j) \approx 0.001033602599$): $100\,\widetilde{t}_j =$ 0, 555, 820, 1124, 1509, 1852, 2184, 2511, 2835, 3156, 3477, 3796, 4114, 4432, 4749, 5066, 5382, 5698, 6014, 6330, 6646, 6961, 7277, 7592, 7907, 8222.
+\end{itemize}
 
 \section{Complete Finite-Range Laguerre Witness Tables (\texorpdfstring{$r \le 159$}{r <= 159})}\label{app:witnesses}
 
@@ -894,39 +1016,65 @@ $r$ & $100w_r$ & $r$ & $100w_r$ & $r$ & $100w_r$ & $r$ & $100w_r$ & $r$ & $100w_
 
 \section{Lean 4.36.0 Formalization Correspondence Table}\label{app:lean}
 
-All declarations below reside in \texttt{lean/ShiftedTuranLP/} under Lean~4.36.0 (\texttt{Init}-only, compiled with the flag \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}). Every declaration is verified by \texttt{lean/AuditAxioms.lean} to depend only on standard axioms subset of $\{\texttt{propext}, \texttt{Quot.sound}\}$.
+All $18$ declarations below reside in \texttt{lean/ShiftedTuranLP/} under Lean~4.36.0 (\texttt{Init}-only, compiled with the flag \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}).
+Every declaration is verified by \texttt{lean/AuditAxioms.lean} to depend only on standard axioms subset of $\{\texttt{propext}, \texttt{Quot.sound}\}$.
+As noted in Section~\ref{sec:verification}, this \texttt{Init}-only formalization proves the exact integer/rational algebraic identities, threshold inequalities, and abstract zero-exhaustion counting logic; transcendental Bessel evaluations and complex contour integration are certified by the 200-digit Arb and 60-to-120-digit \texttt{mpmath} layers.
 
-\begin{center}\footnotesize
-\begin{tabular}{lll}
+\begin{center}\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lp{7.3cm}l}
 \toprule
-Paper result & Lean 4.36.0 declaration & Axioms \\
+Declaration (\texttt{ShiftedTuranLP.*}) & Formalized statement / role & Axioms \\
 \midrule
-Lemma~\ref{lem:telescoping}~\eqref{eq:tel1} & \texttt{ShiftedTuranLP.bessel\_first\_telescoping} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Lemma~\ref{lem:telescoping}~\eqref{eq:tel2} & \texttt{ShiftedTuranLP.bessel\_second\_telescoping} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Lemma~\ref{lem:telescoping} sum & \texttt{ShiftedTuranLP.sum\_m\_r2\_sub\_m2} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Lemma~\ref{lem:laguerre-ode} ($\epsilon = 0$) & \texttt{ShiftedTuranLP.even\_laguerre\_ode\_identity} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Lemma~\ref{lem:laguerre-ode} ($\epsilon = 1$) & \texttt{ShiftedTuranLP.odd\_laguerre\_ode\_identity} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Theorem~\ref{thm:asymptotic} Step~3 & \texttt{ShiftedTuranLP.unified\_cross\_term\_expansion} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Lemma~\ref{lem:jnu-turning} ($r_f' < 0$) & \texttt{ShiftedTuranLP.amgm\_five\_term\_factor} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Lemma~\ref{lem:jnu-turning} ($r_f' < 0$) & \texttt{ShiftedTuranLP.amgm\_five\_term\_pos} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Theorem~\ref{thm:asymptotic} Step~2 & \texttt{ShiftedTuranLP.ode\_coeff\_upper\_bound} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Appendix~\ref{app:constants} ($320^{1/3}$) & \texttt{ShiftedTuranLP.cbrt320\_bracket} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Appendix~\ref{app:constants} ($320^{1/2}$) & \texttt{ShiftedTuranLP.sqrt320\_bracket} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Theorem~\ref{thm:asymptotic} Step~1 & \texttt{ShiftedTuranLP.volterra\_margin\_nu320} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Theorem~\ref{thm:asymptotic} Step~3 & \texttt{ShiftedTuranLP.nu320\_asymptotic\_sum\_cert} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Proposition~\ref{prop:rouche}(ii) & \texttt{ShiftedTuranLP.zero\_exhaustion\_all\_real} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-Proposition~\ref{prop:rouche} ($S_5, S_8$) & \texttt{ShiftedTuranLP.rouche\_margin\_s5\_s8} & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{bessel\_first\_telescoping} & $\sum_{j=0}^{r-1} (-1)^j (J_{2j}+J_{2j+2}) = J_0 - (-1)^r J_{2r}$ (over $\Z$) & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{bessel\_second\_telescoping} & $\sum_{m=1}^{j} (-1)^m (J_{2m-1}+J_{2m+1}) = (-1)^j J_{2j+1} - J_1$ (over $\Z$) & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{sum\_m\_r2\_sub\_m2} & $4\sum_{m=1}^{r-1} m(r^2 - m^2) = r^2(r^2 - 1)$ & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{bessel\_odd\_first\_telescoping} & $\sum_{m=0}^{r-1} (-1)^m (J_{2m+1}+J_{2m+3}) = J_1 - (-1)^r J_{2r+1}$ (over $\Z$) & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{bessel\_odd\_second\_telescoping} & $\sum_{j=0}^{m-1} (-1)^{j+1} (J_{2j+2}+J_{2j+4}) = (-1)^m J_{2m+2} - J_2$ & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{sum\_odd\_telescoping} & $2\sum_{j=1}^{r-1}(2j+1)(r(r+1)-j(j+1)) = (r-1)r(r+1)(r+2)$ & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{even\_laguerre\_ode\_identity} & Cleared-denominator identity for $\mathcal{H}_{2r,0}$ (Lemma~\ref{lem:laguerre-ode}) & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{odd\_laguerre\_ode\_identity} & Cleared-denominator identity for $\mathcal{H}_{2r+1,1}$ (Lemma~\ref{lem:laguerre-ode}) & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{unified\_cross\_term\_expansion} & Exact $V, J_\nu$ cross-term expansion in Theorem~\ref{thm:asymptotic} Step~3 & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{amgm\_five\_term\_factor} & $1 + 4X^5 - 5X^4 = (1-X)^2(1+2X+3X^2+4X^3)$ & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{amgm\_five\_term\_pos} & Positivity of $1 + 4X^5 - 5X^4$ for rational $0 < X < 1$ & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{ode\_coeff\_upper\_bound} & $\nu^2(8\nu\tau + 4\tau^2 + 1) \le (8\nu\tau + 1)(\nu+\tau)^2$ ($\nu,\tau \ge 0$) & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{cbrt320\_bracket} & $(683990/10^5)^3 < 320 < (683991/10^5)^3$ & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{sqrt320\_bracket} & $(1788854/10^5)^2 < 320 < (1788855/10^5)^2$ & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{volterra\_margin\_nu320} & $15/1265 < 39989/10^6$ (Volterra sign-change margin) & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{nu320\_asymptotic\_sum\_cert} & $156 + 846 + 2446 < 3466$ ($\mathcal{U}_\epsilon(320) < -18/10^4$) & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{zero\_exhaustion\_all\_real} & Abstract counting lemma: $\ge 2k$ real $\land$ $= 2k$ total $\implies$ all real & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\texttt{rouche\_margin\_s5\_s8} & Rational margin checks for $\Phi_5(R_{34}) < \Psi(R_{34})$ and $\Phi_8(R_{101}) < \Psi(R_{101})$ & $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{10}
+
+\bibitem{BorceaBranden2009}
+J.~Borcea and P.~Br\"and\'en,
+\emph{P\'olya-Schur master theorems for circular domains and their boundaries},
+Ann.\ of Math.\ (2) \textbf{170} (2009), no.~1, 465-492.
+
+\bibitem{BorosMoll2004}
+G.~Boros and V.~H.~Moll,
+\emph{Irresistible Integrals: Symbolics, Analysis and Experiments in the Evaluation of Integrals},
+Cambridge University Press, Cambridge, 2004.
 
 \bibitem{Branden2011}
 P.~Br\"and\'en,
 \emph{Iterated sequences and the geometry of zeros},
 J.~Reine Angew.\ Math.\ \textbf{658} (2011), 115-131.
 arXiv:0909.1927.
+
+\bibitem{CravenCsordas1989}
+T.~Craven and G.~Csordas,
+\emph{Jensen polynomials and the Tur\'an and Laguerre inequalities},
+Pacific J.\ Math.\ \textbf{136} (1989), no.~2, 241-260.
+
+\bibitem{CravenCsordas2004}
+T.~Craven and G.~Csordas,
+\emph{Composition theorems, multiplier sequences and complex zero decreasing sequences},
+in \emph{Value Distribution Theory and Related Topics},
+Adv.\ Complex Anal.\ Appl.\ \textbf{3}, Kluwer, Boston, MA, 2004, 131-166.
 
 \bibitem{Fisk2008}
 S.~Fisk,
@@ -938,10 +1086,25 @@ B.~Ja.~Levin,
 \emph{Distribution of Zeros of Entire Functions},
 Revised ed., Transl.\ Math.\ Monogr.\ \textbf{5}, Amer.\ Math.\ Soc., Providence, RI, 1980.
 
+\bibitem{McNamaraSagan2010}
+P.~R.~W.~McNamara and B.~E.~Sagan,
+\emph{Infinite log-concavity: developments and conjectures},
+Adv.\ in Appl.\ Math.\ \textbf{44} (2010), no.~1, 1-15.
+
 \bibitem{PolyaSchur1914}
 G.~P\'olya and J.~Schur,
 \emph{\"Uber zwei Arten von Faktorenfolgen in der Theorie der algebraischen Gleichungen},
 J.~Reine Angew.\ Math.\ \textbf{144} (1914), 89-113.
+
+\bibitem{Stanley1989}
+R.~P.~Stanley,
+\emph{Log-concave and unimodal sequences in algebra, combinatorics, and geometry},
+Ann.\ New York Acad.\ Sci.\ \textbf{576} (1989), 500-535.
+
+\bibitem{Wagner2011}
+D.~G.~Wagner,
+\emph{Multivariate stable polynomials: theory and applications},
+Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{48} (2011), no.~1, 53-84.
 
 \bibitem{Watson1944}
 G.~N.~Watson,

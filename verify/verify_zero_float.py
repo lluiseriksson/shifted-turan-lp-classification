@@ -33,6 +33,10 @@ from certificates import (
     SIGN_GRID_S4_100,
     SIGN_GRID_S5_100,
     SIGN_GRID_S8_100,
+    ODD_SIGN_GRID_S1_100,
+    ODD_SIGN_GRID_S2_100,
+    ODD_SIGN_GRID_S3_100,
+    ODD_SIGN_GRID_S4_100,
 )
 
 FORBIDDEN_IMPORTS = {"math", "cmath", "numpy", "scipy", "mpmath"}
@@ -161,7 +165,33 @@ def verify_telescoping_and_sums() -> dict:
         diff2 = abs(lhs2 - tel2)
         assert diff2 < flint.arb(10) ** (-150), f"Tel2 failed at r={r}: {diff2}"
 
-    return {"sum_identity_max_r": 200, "bessel_telescoping_verified_r": list(range(1, 11))}
+    # Odd sum identity & odd Bessel telescoping for r = 1..10
+    for r in range(1, 201):
+        lhs = 2 * sum((2 * j + 1) * (r * (r + 1) - j * (j + 1)) for j in range(1, r))
+        rhs = (r - 1) * r * (r + 1) * (r + 2)
+        assert lhs == rhs, f"Odd sum identity failed at r={r}"
+    J2 = w.bessel_j(flint.arb(2))
+    for r in range(1, 11):
+        s = -1 if (r % 2 == 1) else 1
+        gt = (flint.arb(2) / w) * (J1 - flint.arb(s) * w.bessel_j(flint.arb(2 * r + 1)))
+        otel1 = flint.arb(0)
+        for m in range(1, r + 1):
+            sm = 1 if (m % 2 == 1) else -1
+            otel1 += flint.arb(sm * m) * w.bessel_j(flint.arb(2 * m))
+        otel1 = (flint.arb(8) / (w * w)) * otel1
+        assert abs(gt - otel1) < flint.arb(10) ** (-150), f"Odd tel1 failed at r={r}"
+        href = (flint.arb(4 * r * (r + 1)) / (w * w)) * J2
+        otel2 = flint.arb(0)
+        for j in range(1, r):
+            sj = -1 if (j % 2 == 1) else 1
+            otel2 += flint.arb(sj * (2 * j + 1) * (r * (r + 1) - j * (j + 1))) * w.bessel_j(flint.arb(2 * j + 1))
+        otel2 = (flint.arb(8) / (w * w * w)) * otel2
+        assert abs((gt - href) - otel2) < flint.arb(10) ** (-150), f"Odd tel2 failed at r={r}"
+    return {
+        "sum_identity_max_r": 200,
+        "bessel_telescoping_verified_r": list(range(1, 11)),
+        "odd_telescoping_verified_r": list(range(1, 11)),
+    }
 
 
 def verify_rouche_and_positive_cases() -> dict:
@@ -237,7 +267,74 @@ def verify_rouche_and_positive_cases() -> dict:
             "signed_endpoint": arb_str_digits(signed_end, 10),
         }
 
-    return {"rouche": rouche_report, "sign_grids": grid_report}
+    # Odd positive cases S~_1..S~_4 via Rtilde_k = (k + 5/4)*pi and J_2(w)/w^2
+    j2_r1 = ((flint.arb(9) / flint.arb(4)) * pi).bessel_j(flint.arb(2))
+    assert j2_r1 < flint.arb(0), f"Expected J_2(9*pi/4) < 0, got {j2_r1}"
+
+    odd_rouche_report = {}
+    odd_grid_report = {}
+    for r, k0, grid in [
+        (1, 3, ODD_SIGN_GRID_S1_100),
+        (2, 6, ODD_SIGN_GRID_S2_100),
+        (3, 14, ODD_SIGN_GRID_S3_100),
+        (4, 26, ODD_SIGN_GRID_S4_100),
+    ]:
+        R = (flint.arb(k0) + flint.arb(5) / flint.arb(4)) * pi
+        k2 = (pi * (flint.arb(15) / flint.arb(4))) / (flint.arb(2) * R)
+        assert k2 < flint.arb(1)
+        psi_t = R.tanh() - k2 / (flint.arb(1) - k2)
+        phi_t = flint.arb(0)
+        for j in range(1, r):
+            nu = 2 * j + 1
+            kj = (pi * (flint.arb(nu * nu) - flint.arb(1) / flint.arb(4))) / (flint.arb(2) * R)
+            assert kj < flint.arb(1)
+            phi_t += flint.arb((2 * j + 1) * (r * (r + 1) - j * (j + 1))) / (flint.arb(1) - kj)
+        phi_t = (flint.arb(2) / (flint.arb(r * (r + 1)) * R)) * phi_t
+        margin_t = psi_t - phi_t
+        assert margin_t > flint.arb(0), f"Odd Rouche failed for r={r}"
+        odd_rouche_report[str(r)] = {
+            "k0": k0,
+            "R_k0": arb_str_digits(R, 10),
+            "Phi_tilde_r": arb_str_digits(phi_t, 10),
+            "Psi_tilde": arb_str_digits(psi_t, 10),
+            "margin": arb_str_digits(margin_t, 10),
+        }
+        assert len(grid) == k0 and grid[0] == 0
+        s_r = -1 if (r % 2 == 1) else 1
+        min_mag = None
+        for idx, pt in enumerate(grid):
+            if idx > 0:
+                assert grid[idx - 1] < pt
+            w_pt = flint.arb(pt) / flint.arb(100)
+            assert w_pt < R
+            if pt == 0:
+                val = flint.arb(1)
+            else:
+                val = (flint.arb(2) / w_pt) * (
+                    w_pt.bessel_j(flint.arb(1)) - flint.arb(s_r) * w_pt.bessel_j(flint.arb(2 * r + 1))
+                )
+            signed = val if (idx % 2 == 0) else -val
+            assert signed > flint.arb(0), f"Odd sign fail r={r} idx={idx}"
+            if min_mag is None or signed < min_mag:
+                min_mag = signed
+        val_R = (flint.arb(2) / R) * (
+            R.bessel_j(flint.arb(1)) - flint.arb(s_r) * R.bessel_j(flint.arb(2 * r + 1))
+        )
+        signed_R = val_R if (k0 % 2 == 0) else -val_R
+        assert signed_R > flint.arb(0), f"Odd endpoint sign fail r={r}"
+        odd_grid_report[str(r)] = {
+            "count": len(grid),
+            "min_signed_interior": arb_str_digits(min_mag, 10),
+            "endpoint_signed": arb_str_digits(signed_R, 10),
+        }
+
+    return {
+        "rouche": rouche_report,
+        "sign_grids": grid_report,
+        "odd_rouche": odd_rouche_report,
+        "odd_sign_grids": odd_grid_report,
+        "J2_9pi_4": arb_str_digits(j2_r1, 10),
+    }
 
 
 def verify_finite_laguerre_witnesses() -> dict:
@@ -443,6 +540,28 @@ def verify_finite_polynomial_counterexamples() -> dict:
         q0 = q0 * z2 + flint.arb(c2[k])
     L1_odd = q1 * q1 - q0 * q2
     assert L1_odd < flint.arb(0), f"Arb counterexample S'_5[(1+z)^2000] failed: {L1_odd}"
+    # Exact integer homogeneous Horner over Z (zero Arb needed for sign proof):
+    # q^{2d-2} L1(Q)(p/q) = S1^2 - S0 * S2 with d = N2 - 1, p = -33, q = N2^2
+    d_deg = N2 - 1
+    p_int = -33
+    q_int = N2 * N2
+    S0 = c2[0]
+    p_pow = 1
+    for k in range(1, d_deg + 1):
+        p_pow *= p_int
+        S0 = S0 * q_int + c2[k] * p_pow
+    S1 = c2[1]
+    p_pow = 1
+    for k in range(2, d_deg + 1):
+        p_pow *= p_int
+        S1 = S1 * q_int + k * c2[k] * p_pow
+    S2 = 2 * c2[2]
+    p_pow = 1
+    for k in range(3, d_deg + 1):
+        p_pow *= p_int
+        S2 = S2 * q_int + k * (k - 1) * c2[k] * p_pow
+    L1_odd_exact_num = S1 * S1 - S0 * S2
+    assert L1_odd_exact_num < 0, "Exact integer Horner failed for S'_5[(1+z)^2000]"
 
     # Convert exact Fraction L1_exact to Arb solely for clean decimal reporting
     L1_exact_arb = arb_from_frac(L1_exact)
@@ -460,6 +579,7 @@ def verify_finite_polynomial_counterexamples() -> dict:
             "r": r2,
             "z_num": -33,
             "z_den": N2 * N2,
+            "L1_exact_negative": True,
             "L1_arb_negative": True,
             "L1_decimal": arb_str_digits(L1_odd, 10),
         },
@@ -491,7 +611,7 @@ def main() -> None:
     print("ROUCHE & SIGN GRIDS VERIFIED: S_1..S_5, S_8 (k0=34 for S_5, k0=101 for S_8)")
     print(f"FINITE LAGUERRE WITNESSES VERIFIED: {summary['finite_witnesses']['even_count']} even + {summary['finite_witnesses']['odd_count']} odd")
     print("ASYMPTOTIC MONOTONE THRESHOLD VERIFIED AT nu_0=320 (r_0=160) FOR BOTH eps=0,1")
-    print("POLYNOMIAL COUNTEREXAMPLES VERIFIED: S_6[(1+z)^400] (exact Q) & S'_5[(1+z)^2000] (Arb)")
+    print("POLYNOMIAL COUNTEREXAMPLES VERIFIED: S_6[(1+z)^400] (exact Q) & S'_5[(1+z)^2000] (exact Q)")
     print("ZERO_FLOAT_ALL_PASS")
 
 
