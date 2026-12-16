@@ -2,7 +2,7 @@
 Algebraic core of the elementary bounds for J_nu(nu), J'_nu(nu), the Bessel ODE
 coefficient inequality, and exact rational verification of the monotone threshold
 at nu_0 = 320 (r_0 = 160) for both S_r (eps = 0) and S'_r (eps = 1).
-Zero floating-point, zero sorry, zero native_decide.
+Exact integer/rational kernel-checked proofs.
 -/
 
 namespace ShiftedTuranLP

@@ -1,7 +1,7 @@
 /-!
 Exact zero-exhaustion induction and rational Rouche dominance certificates
 for S_5 (k0 = 34) and S_8 (k0 = 101).
-Zero floating-point, zero sorry, zero native_decide.
+Exact integer/rational kernel-checked proofs.
 -/
 
 namespace ShiftedTuranLP

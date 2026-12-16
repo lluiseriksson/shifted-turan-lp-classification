@@ -2,7 +2,7 @@
 Exact algebraic Bessel telescoping identities and summation formulas
 for the even-shifted Turan operator generating function
   g_r(w) = J_0(w) - (-1)^r J_{2r}(w).
-All proofs use Lean 4 Init only (zero Mathlib, zero sorry, zero native_decide).
+All proofs use Lean 4 Init only (complete kernel-checked proofs).
 -/
 
 namespace ShiftedTuranLP
